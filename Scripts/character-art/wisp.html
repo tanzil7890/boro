@@ -1,0 +1,3 @@
+<!doctype html><body><pre id=o></pre><script src="wisp-shader.js"></script><script src="wisp.js"></script><script src="props.js"></script><script>
+try { init(); o.textContent = JOBS.map(j => j[0] + ' ' + render(j[1], j[2], j[3]).split(',')[1]).join('\n'); } catch (e) { o.textContent = 'ERR ' + e; }
+</script>

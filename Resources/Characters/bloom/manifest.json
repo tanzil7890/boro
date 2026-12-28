@@ -1,0 +1,71 @@
+{
+  "name": "Bloom",
+  "description": "Four soft bumps around one face. The bumps fill with colour while Claude works, and one swells up in orange when Claude needs you.",
+  "credit": "Original Boro character.",
+  "states": {
+    "idle": {
+      "still": "art/idle.png",
+      "height": 112
+    },
+    "idleAlt": {
+      "still": "art/idleAlt.png",
+      "height": 112
+    },
+    "sleeping": {
+      "still": "art/sleeping.png",
+      "height": 112
+    },
+    "music": {
+      "still": "art/music.png",
+      "height": 112
+    },
+    "thinking": {
+      "still": "art/thinking.png",
+      "height": 112
+    },
+    "approval": {
+      "still": "art/approval.png",
+      "height": 112
+    },
+    "finished": {
+      "still": "art/finished.png",
+      "height": 112
+    },
+    "shelf": {
+      "still": "art/shelf.png",
+      "height": 112
+    },
+    "meeting": {
+      "still": "art/meeting.png",
+      "height": 112
+    },
+    "call": {
+      "still": "art/call.png",
+      "height": 112
+    },
+    "inMeeting": {
+      "still": "art/inMeeting.png",
+      "height": 112
+    },
+    "movie": {
+      "still": "art/movie.png",
+      "height": 112
+    }
+  },
+  "touchBar": {
+    "idle": "art/tb-idle.png",
+    "thinking": "art/tb-thinking.png",
+    "approval": "art/tb-approval.png",
+    "finished": "art/tb-finished.png",
+    "sleeping": "art/tb-sleeping.png"
+  },
+  "clones": {
+    "effect": "foxfire"
+  },
+  "face": [
+    0,
+    0,
+    1,
+    1
+  ]
+}

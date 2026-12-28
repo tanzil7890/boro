@@ -1,0 +1,3 @@
+<!doctype html><body><pre id=o></pre><script src="fur.js"></script><script src="chars.js"></script><script src="smooth.js"></script><script src="jobs.js"></script><script>
+try { init(); const t0 = performance.now(); o.textContent = PICK.map(j => j[0] + ' ' + render(j[1], j[2], j[3]).split(',')[1]).join('\n') + '\nTIME ' + Math.round(performance.now() - t0); } catch (e) { o.textContent = 'ERR ' + e; }
+</script>

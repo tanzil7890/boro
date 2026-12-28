@@ -1,0 +1,39 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Boro: run development copy",
+            "detail": "Quick build, then runs it in place of the installed Boro (./dev.sh)",
+            "type": "shell",
+            "command": "./dev.sh",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Boro: stop development copy",
+            "detail": "Back to the installed Boro (./dev.sh stop)",
+            "type": "shell",
+            "command": "./dev.sh stop",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

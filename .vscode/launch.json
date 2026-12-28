@@ -1,0 +1,84 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Debug boro-hook",
+            "target": "boro-hook",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug boro-hook"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Release boro-hook",
+            "target": "boro-hook",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release boro-hook"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Debug boro-chrome-host",
+            "target": "boro-chrome-host",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug boro-chrome-host"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Release boro-chrome-host",
+            "target": "boro-chrome-host",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release boro-chrome-host"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Debug BoroBar",
+            "target": "BoroBar",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug BoroBar"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Release BoroBar",
+            "target": "BoroBar",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release BoroBar"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Debug Boro",
+            "target": "Boro",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Boro"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:boro-main}",
+            "name": "Release Boro",
+            "target": "Boro",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Boro"
+        }
+    ]
+}

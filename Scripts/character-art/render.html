@@ -1,0 +1,3 @@
+<!doctype html><body><pre id=o></pre><script src="shader.js"></script><script src="packs.js"></script><script>
+try { init(); o.textContent = JOBS.map(j => j[0] + ' ' + render(j[1], j[2], j[3]).split(',')[1]).join('\n'); } catch (e) { o.textContent = 'ERR ' + e; }
+</script>

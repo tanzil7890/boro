@@ -1,0 +1,71 @@
+{
+  "name": "Wisp",
+  "description": "A small ghost with a spark beside it. The spark turns blue while Claude works, jumps over its head in orange when Claude needs you, and turns green when the work is done.",
+  "credit": "Original Boro character.",
+  "states": {
+    "idle": {
+      "still": "art/idle.png",
+      "height": 120
+    },
+    "idleAlt": {
+      "still": "art/idleAlt.png",
+      "height": 120
+    },
+    "sleeping": {
+      "still": "art/sleeping.png",
+      "height": 120
+    },
+    "music": {
+      "still": "art/music.png",
+      "height": 120
+    },
+    "thinking": {
+      "still": "art/thinking.png",
+      "height": 120
+    },
+    "approval": {
+      "still": "art/approval.png",
+      "height": 120
+    },
+    "finished": {
+      "still": "art/finished.png",
+      "height": 120
+    },
+    "shelf": {
+      "still": "art/shelf.png",
+      "height": 120
+    },
+    "meeting": {
+      "still": "art/meeting.png",
+      "height": 120
+    },
+    "call": {
+      "still": "art/call.png",
+      "height": 120
+    },
+    "inMeeting": {
+      "still": "art/inMeeting.png",
+      "height": 120
+    },
+    "movie": {
+      "still": "art/movie.png",
+      "height": 120
+    }
+  },
+  "touchBar": {
+    "idle": "art/tb-idle.png",
+    "thinking": "art/tb-thinking.png",
+    "approval": "art/tb-approval.png",
+    "finished": "art/tb-finished.png",
+    "sleeping": "art/tb-sleeping.png"
+  },
+  "clones": {
+    "effect": "foxfire"
+  },
+  "face": [
+    0,
+    0,
+    1,
+    1
+  ]
+}
