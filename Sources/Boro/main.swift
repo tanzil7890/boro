@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if ProcessInfo.processInfo.arguments.contains("--character-selftest") { CharacterSelfTest.run() } // MARK: wip/character
         if ProcessInfo.processInfo.arguments.contains("--tasks-selftest") { TaskSelfTest.run() } // MARK: feat/tasks
+        if ProcessInfo.processInfo.arguments.contains("--bots-selftest") { BotsSelfTest.run() } // MARK: feat/bots
         if ProcessInfo.processInfo.arguments.contains("--settings-selftest") { SettingsSelfTest.run() } // MARK: feat/first-install
         Env.checkIsolation()   // isolated test mode: private data folder, defaults and pasteboard (logged)
         hadSettings = Env.defaults.data(forKey: AppSettings.key) != nil // MARK: feat/extras
@@ -33,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DevFeatures.start() // MARK: feat/claude-dev
             ExtraFeatures.start() // MARK: feat/extras
             TaskFeature.start() // MARK: feat/tasks
+            BotsFeature.start() // MARK: feat/bots
             AppSettings.shared.onChange = { old, new in DevFeatures.prefsChanged(old.dev, new.dev); ExtraFeatures.prefsChanged(old.extras, new.extras) }
             ControlsFeature.start() // MARK: feat/controls (chains onto onChange, so it goes last)
             // Test instances: clipboard + Shelf on their private pasteboard and data folder,
@@ -72,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CharacterEngine.shared.start() // MARK: wip/character
         ExtraFeatures.start() // MARK: feat/extras
         TaskFeature.start() // MARK: feat/tasks
+        BotsFeature.start() // MARK: feat/bots (after tasks: it picks up the ones a bot is still on)
         if AppSettings.shared.prefs.boroHidden { boro?.setHidden(true) }
         DebugChannel.install()
         installSignalHandlers()
@@ -135,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         TaskFeature.terminate() // MARK: feat/tasks (before the socket closes: nothing of a task outlives Boro)
+        BotsFeature.terminate() // MARK: feat/bots (a server Boro started stops with it)
         ClaudeServer.shared.stop()
         NowPlaying.shared.stop()
         ClipboardStore.shared.persistNow()
@@ -186,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if u.host == "play-goal" { FootballService.shared.playLastGoal() }
             if u.host == "cinema-status" { ChromeAmbilight.shared.writeStatus() } // diagnostics file only
             if u.host == "toggle" { AppSettings.shared.prefs.boroHidden.toggle() }  // Control Strip button
+            if u.host == "bots" { BotsFeature.open(u) } // MARK: feat/bots: the Bots window, or one bot's chat
         }
     }
 
@@ -197,6 +202,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.boroHidden = false
         AppSettings.shared.prefs = p
         GameMode.shared.release() // MARK: feat/extras
+        // feat/bots: with the Bots window open, its Dock icon brings that window back.
+        if BotsWindowController.shared.isOpen { BotsWindowController.shared.show(); return false }
         showSettings() // MARK: wip/character: and opens Settings, like any app
         return false
     }

@@ -7,6 +7,7 @@ import SwiftUI
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general
     case extras // MARK: feat/first-install: everything a new install starts without, one switch each
+    case bots // MARK: feat/bots: Boro's server and the notch's link to your bots
     case boro, character, music, cinema, shelf, clipboard, calendar, tools, weather, prompter, claude, football, touchbar, updates, about
     var id: String { rawValue }
 
@@ -14,6 +15,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "General"
         case .extras: "Extras"
+        case .bots: "Bots"
         case .boro: "Boro and Notch"
         case .character: "Character"
         case .music: "Music and Lyrics"
@@ -36,6 +38,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "gearshape"
         case .extras: "puzzlepiece.extension"
+        case .bots: "bubble.left.and.bubble.right"
         case .boro: "capsule.portrait"
         case .character: "face.smiling"
         case .music: "music.note"
@@ -84,6 +87,7 @@ enum AppMenu {
         @objc func settings() { MainActor.assumeIsolated { AppDelegate.shared?.showSettings() } }
         @objc func quit() { MainActor.assumeIsolated { AppDelegate.quitByUser() } }
         @objc func about() { MainActor.assumeIsolated { AppDelegate.shared?.showSettings(page: .about) } }
+        @objc func bots() { MainActor.assumeIsolated { BotsWindowController.shared.show() } } // feat/bots
     }
     private static let target = Target()
 
@@ -92,7 +96,14 @@ enum AppMenu {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
     }
 
-    static func becomeAccessory() {
+    // feat/bots: Settings and the Bots window both make Boro a regular app. It goes back to the
+    // menu bar when the last of them closes.
+    static let settingsWindowID = NSUserInterfaceItemIdentifier("boro.regular.settings")
+    static let botsWindowID = NSUserInterfaceItemIdentifier("boro.regular.bots")
+
+    static func becomeAccessory(closing: NSWindow? = nil) {
+        let ids = [settingsWindowID, botsWindowID]
+        if NSApp.windows.contains(where: { $0 !== closing && $0.isVisible && $0.identifier.map(ids.contains) == true }) { return }
         if NSApp.activationPolicy() != .accessory { NSApp.setActivationPolicy(.accessory) }
     }
 
@@ -103,6 +114,7 @@ enum AppMenu {
         app.addItem(item("About \(name)", #selector(Target.about), ""))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(Target.settings), ","))
+        app.addItem(item("Bots", #selector(Target.bots), "b")) // feat/bots
         app.addItem(.separator())
         app.addItem(NSMenuItem(title: "Hide \(name)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         app.addItem(.separator())
@@ -119,6 +131,13 @@ enum AppMenu {
         edit.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
         edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         add(edit, to: main)
+        // feat/bots: for the Bots window. The web view answers these; in Settings they are greyed out.
+        let view = NSMenu(title: "View")
+        view.addItem(NSMenuItem(title: "Reload", action: Selector(("reload:")), keyEquivalent: "r"))
+        view.addItem(.separator())
+        view.addItem(NSMenuItem(title: "Back", action: Selector(("goBack:")), keyEquivalent: "["))
+        view.addItem(NSMenuItem(title: "Forward", action: Selector(("goForward:")), keyEquivalent: "]"))
+        add(view, to: main)
         let window = NSMenu(title: "Window")
         window.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         window.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))

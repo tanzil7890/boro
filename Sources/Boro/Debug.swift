@@ -29,6 +29,7 @@ enum DebugChannel {
     static func run(_ cmd: String) {
         if CinemaProbe.run(cmd) { return }   // MARK: wip/cinema-h
         if TaskFeature.debug(cmd) { return }   // MARK: feat/tasks
+        if BotsFeature.debug(cmd) { return }   // MARK: feat/bots
         if Extra.debug(cmd) { return }   // MARK: feat/first-install
         if CallWatch.debug(cmd) { return }   // MARK: feat/call-looks
         let m = BoroModel.shared

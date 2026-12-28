@@ -130,6 +130,16 @@ What a task can touch:
 
 Up to three tasks work at the same time; more wait their turn. Details are in the [feature guide](docs/FEATURES.md).
 
+## Bots
+
+A bot is an assistant that keeps going: it has its own chat with you, a memory, routines that run on a schedule, and the apps you connect to it. Bots live on Boro's server. The notch is the quick way to hand them something; the Bots window is where you work with them.
+
+- **The Bots window.** Menu bar icon, then **Bots**. Chat with a bot, make one, connect a model and set things up. While it is open Boro has a Dock icon, like Settings. The server's pages stay in the window; links to anywhere else open in your browser.
+- **Tasks from the notch.** In the Tasks composer, the picker beside the paperclip says who does the work: **This Mac** (Claude Code, as above) or one of your bots. A bot's card shows what the bot is saying, puts its question to you with a field to answer, and ends with its reply. Stop does what Stop in the bot's chat does. Text and links go along; files cannot be handed to a bot from the notch yet, so give those in the Bots window.
+- **Connecting the notch.** Settings › Bots › **Connect…** opens the server's API keys page in the Bots window. Press **Connect** there and confirm your password. The server makes a key for this Mac and hands it straight to Boro, which keeps it in the Keychain. The key is never shown and is sent only to the server it was made on. **Disconnect** forgets it on this Mac; delete it on the API keys page to end it everywhere.
+
+Where the server runs: for now, from its source folder on this Mac. Boro starts it when you open the Bots window or hand a bot a task, and stops it when Boro quits; a server you started yourself is left alone. Settings › Bots has its folder, its address and its log. A server on another machine works too: enter its `https` address there. Plain `http` is accepted only for this Mac itself, so a password or a key never crosses a network unencrypted.
+
 ## Claude Code hooks
 
 Boro can show Claude Code permission requests with Allow and Deny buttons, and a Done peek when a turn ends. Boro never edits your Claude Code settings. You add the hooks yourself.
@@ -150,8 +160,8 @@ Boro asks only when a feature needs it, and each prompt says why.
 | Calendars | First launch | Your next event on the Calendar card. |
 | Reminders | When you open Reminders in Tools | Show and tick your reminders. |
 | Automation (System Events, Spotify, Music) | First theme switch, or if media control falls back | Switch Light and Dark mode, and control music. |
-| Camera | When you open the Mirror | A live mirror. Nothing is recorded. |
-| Microphone and Speech Recognition | When you turn on Voice follow in the Teleprompter | Follow your voice. It runs on your Mac only. |
+| Camera | When you open the Mirror, or turn the camera on in a call with a bot | A live mirror: nothing is recorded. In the Bots window, only the call you started uses it. |
+| Microphone and Speech Recognition | When you turn on Voice follow in the Teleprompter, or press the microphone in the Bots window | Follow your voice: that runs on your Mac only. What you say to a bot goes to your Boro server. |
 | Accessibility | Only for optional features (paste into the front app, window snap zones, Knock, Clean keyboard) | Read modifier keys or move windows. |
 | Input Monitoring | Only for optional Caps Lock peeks and activity rings | Count key presses. It never records which keys. |
 | Local Network | When you start Phone transfer | Your phone connects to this Mac over Wi-Fi. |

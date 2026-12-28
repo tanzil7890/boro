@@ -109,6 +109,24 @@ morphs the pill's shape. It closes shortly after the pointer leaves.
 - `Boro --tasks-selftest` checks, without starting an engine, the rules that keep a task inside its folder and the reading
   of the engine's output.
 
+**Bots** (menu bar icon › Bots; Settings › Bots; the picker in the Tasks composer):
+- Bots live on Boro's server: chats, memory, routines, connected apps. The Bots window shows the server's own pages in a
+  web view (`BotsWindow.swift`), so there is one app. Pages of the server stay in the window, anything else opens in your
+  browser, and a file a page offers is saved to Downloads. Cookies and site data are the window's own.
+- A task handed to a bot (`BotTasks.swift`) goes through the server's public API (`BotsAPI.swift`): start, follow as
+  server-sent events, answer, stop. The card shows the bot's latest line, its question with a field to answer, and its reply.
+  The work is the server's: with a server elsewhere it goes on while Boro is quit and the card picks it up at the next start.
+- The notch's key is made on the server's API keys page after you confirm your password, and handed to Boro by that page.
+  Boro listens only to the top page of the server's own address. The key is in the Keychain, is tied to that address, and is
+  forgotten when the address changes. Boro talks to `https` addresses, and to plain `http` only on this Mac.
+- The server on this Mac (`BotsServer.swift`) is started from its source folder with Node.js 24.24 or newer, in its own
+  process group, when the Bots window opens or a bot is handed a task. It stops when Boro quits. Its output is in
+  `~/Library/Caches/Boro/server.log`. A server Boro did not start is never stopped.
+- Not there yet: files to a bot from the notch, a bot's plan steps and approvals on the card (approve in the Bots window),
+  and a server packed inside the app.
+- `Boro --bots-selftest` checks, without a server, which addresses Boro will talk to and the reading of what the server
+  says about a task.
+
 **Developer page** (terminal icon in the top row; Settings › Developer):
 - **Claude**: Claude Code usage for the current 5-hour session and the week (rolling 7 days, or a
   reset day and hour you choose), time until reset, an on-pace projection, input / output / cache
@@ -325,6 +343,7 @@ Sources/Boro/               app (SwiftUI + AppKit)
 Sources/BoroHook/main.swift Claude Code hook helper (Unix-socket client)
 Sources/BoroHook/TaskGateHook.swift  the same helper as the gate of a task Boro started (boro-hook --task)
 Sources/Boro/Task*.swift    hand-off tasks: model and store, engine, gate, views, self-test
+Sources/Boro/Bot*.swift     bots: the Bots window, the server on this Mac, the notch's key and API, tasks to a bot, settings, self-test
 Sources/Boro/CallWatch.swift  which app has the microphone on: the character's call and meeting looks
 Vendor/mediaremote-adapter/   BSD-3 now-playing adapter (unmodified)
 Resources/                    Info.plist, app icon, characters, translations (*.lproj)
@@ -344,6 +363,9 @@ INSTALL-HOOKS.md              Claude Code hook snippet (not installed)
 - `--debug`: enables a local test channel (`Scripts/boro-debug.swift`) used to drive states and
   render Boro's own views to PNG (in-process, no screen capture). It is off unless you pass the flag.
 - `BORO_TEST_LANG=de` (isolated test instances only): starts in that language. It needs the app bundle, which holds the translations.
+- `BORO_BOTS_URL=<address>`: the bots' server for this launch, for a test against a stand-in. `BORO_TEST_BOTS_KEY=<key>`
+  (isolated test instances only) is the notch's key, since a test instance never reads the Keychain. `BORO_SERVER_DIR=<folder>`
+  names the server's source folder.
 - `Scripts/shelf-add.swift`: puts files on the Shelf as bookmarks. Run it only while Boro is quit.
 
 ## System and media

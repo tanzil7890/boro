@@ -132,10 +132,17 @@ struct TasksPage: View {
     private var empty: some View {
         VStack(spacing: 8) {
             Image(systemName: "tray.and.arrow.down").font(.system(size: 26, weight: .light)).foregroundStyle(theme.tertiary)
+            if let bot = BotTasks.target { // MARK: feat/bots - what handing to a bot means
+                Text(verbatim: "Type what \(bot.name) should do")
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.primary)
+                Text(verbatim: "\(bot.name) works on Boro's server, with its memory and the apps you connected.\nIts answer comes back here, and the whole chat is in the Bots window.")
+                    .font(.system(size: 11)).foregroundStyle(theme.secondary).multilineTextAlignment(.center)
+            } else {
             Text("Drop files here, or type what you want done")
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.primary)
             Text("Boro works on copies in a folder of its own, asks before it touches anything else,\nand hands the result back on the Shelf.")
                 .font(.system(size: 11)).foregroundStyle(theme.secondary).multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -152,13 +159,14 @@ struct TaskComposer: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 13)).foregroundStyle(theme.accent)
-                TextField("What should Boro do?", text: $center.draft, axis: .vertical)
+                TextField(BotTasks.target.map { "What should \($0.name) do?" } ?? L("What should Boro do?"), text: $center.draft, axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .foregroundStyle(theme.primary)
                     .focused($focused)
                     .onSubmit { center.submit() }
+                BotTargetMenu(theme: theme) // MARK: feat/bots
                 attachMenu
                 Button { center.submit() } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 20))
@@ -202,7 +210,11 @@ struct TaskComposer: View {
                     }
                 }
             }
+            if let note = center.note { // MARK: feat/bots
+                Text(verbatim: note).font(.system(size: 11)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true).padding(.leading, 12)
+            }
         }
+        .onChange(of: center.attachments) { center.note = nil }
         .onChange(of: center.focusTick) { focused = true }
         .onAppear { focused = true }
     }
@@ -283,6 +295,12 @@ struct TaskCardView: View {
             }
             .buttonStyle(.plain)
             .help(task.prompt)
+            if let bot = task.botName { // MARK: feat/bots
+                Text(verbatim: bot).font(.system(size: 10, weight: .medium)).foregroundStyle(theme.secondary).lineLimit(1)
+                    .padding(.horizontal, 6).frame(height: 16).frame(maxWidth: 110)
+                    .background(Capsule().fill(theme.card.opacity(1.6)))
+                    .fixedSize()
+            }
             if task.state == .running, let s = task.started {
                 Text(s, style: .timer).font(.system(size: 11).monospacedDigit()).foregroundStyle(theme.secondary)
             } else if task.spent >= 1 {
@@ -301,6 +319,7 @@ struct TaskCardView: View {
                 }
                 if hover { mini("xmark", "Remove (its folder goes to the Trash)") { center.remove(task.id) } }
             }
+            if task.bot != nil, hover { mini("arrow.up.forward.app", "Open this bot's chat in the Bots window") { BotTasks.openChat(task) } } // MARK: feat/bots
         }
         .frame(height: 20)
     }
@@ -332,7 +351,11 @@ struct TaskCardView: View {
                         .lineLimit(1)
                 }
             }
-            if waiting {
+            if let q = task.question { // MARK: feat/bots - the bot asked: its words, and a place to answer
+                Text(Self.rich(q)).font(.system(size: 12)).foregroundStyle(theme.primary)
+                    .lineLimit(8).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                replyField("Your answer")
+            } else if waiting {
                 Text("Waiting for your answer").font(.system(size: 11, weight: .medium)).foregroundStyle(.orange)
             } else if !task.activity.isEmpty {
                 Text(verbatim: task.activity).font(.system(size: 11)).foregroundStyle(theme.secondary).lineLimit(1)
@@ -359,22 +382,7 @@ struct TaskCardView: View {
                     HStack(spacing: 6) { ForEach(task.outputs, id: \.self) { TaskFileChip(path: $0, theme: theme) } }
                 }
             }
-            if replying {
-                HStack(spacing: 6) {
-                    TextField("Ask for a change, or the next thing", text: $replyText)
-                        .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(theme.primary)
-                        .focused($replyFocus)
-                        .onSubmit(sendReply)
-                    Button(action: sendReply) {
-                        Image(systemName: "arrow.up.circle.fill").font(.system(size: 16))
-                            .foregroundStyle(replyText.trimmingCharacters(in: .whitespaces).isEmpty ? theme.tertiary : theme.accent)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .accessibilityLabel("Send reply")
-                }
-                .padding(.leading, 10).padding(.trailing, 6).frame(height: 28)
-                .background(Capsule().fill(theme.dark ? Color.black.opacity(0.3) : Color.black.opacity(0.05)))
-            }
+            if replying { replyField("Ask for a change, or the next thing") }
             HStack(spacing: 8) {
                 Text(verbatim: receipt).font(.system(size: 10)).foregroundStyle(theme.tertiary).lineLimit(1)
                 Spacer()
@@ -397,6 +405,23 @@ struct TaskCardView: View {
         }
     }
 
+    private func replyField(_ placeholder: String) -> some View {
+        HStack(spacing: 6) {
+            TextField(L(placeholder), text: $replyText)
+                .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(theme.primary)
+                .focused($replyFocus)
+                .onSubmit(sendReply)
+            Button(action: sendReply) {
+                Image(systemName: "arrow.up.circle.fill").font(.system(size: 16))
+                    .foregroundStyle(replyText.trimmingCharacters(in: .whitespaces).isEmpty ? theme.tertiary : theme.accent)
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel("Send reply")
+        }
+        .padding(.leading, 10).padding(.trailing, 6).frame(height: 28)
+        .background(Capsule().fill(theme.dark ? Color.black.opacity(0.3) : Color.black.opacity(0.05)))
+    }
+
     private func sendReply() {
         let text = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -408,6 +433,10 @@ struct TaskCardView: View {
     /// What the task touched, in one line.
     private var receipt: String {
         let r = task.receipt
+        if let bot = task.botName { // MARK: feat/bots - the work was the bot's, on the server
+            let who = task.state == .done ? "Done by \(bot)" : "Handed to \(bot)"
+            return r.asked > 0 ? "\(who) · asked you \(r.asked == 1 ? "once" : "\(r.asked) times")" : who
+        }
         var parts: [String] = []
         if !r.read.isEmpty { parts.append("read \(r.read.count) file\(r.read.count == 1 ? "" : "s")") }
         if !r.written.isEmpty { parts.append("wrote \(r.written.count)") }
@@ -447,6 +476,51 @@ struct TaskFileChip: View {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
         .help(url.lastPathComponent)
+    }
+}
+
+// MARK: - Who does it (feat/bots)
+
+/// In the composer: hand the task to this Mac (Claude Code) or to one of your bots.
+struct BotTargetMenu: View {
+    let theme: Theme
+    private let center = TaskCenter.shared
+    private let link = BotsLink.shared
+
+    var body: some View {
+        let chosen = BotTasks.target
+        Menu {
+            Button { BotTasks.choose(nil) } label: { Label(L("This Mac"), systemImage: chosen == nil ? "checkmark" : "laptopcomputer") }
+            Divider()
+            if link.linked {
+                ForEach(link.bots) { b in
+                    Button { BotTasks.choose(b) } label: {
+                        Label { Text(verbatim: title(b)) } icon: { Image(systemName: chosen?.id == b.id ? "checkmark" : "bubble.left") }
+                    }
+                }
+                if link.bots.isEmpty { Text(verbatim: link.problem ?? L("No bots yet. Make one in the Bots window.")) }
+                Divider()
+                Button(L("Open Bots…")) { BotsWindowController.shared.show() }
+            } else {
+                Button(L("Connect Your Bots…")) { BotsFeature.connect() }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: chosen == nil ? "laptopcomputer" : "bubble.left.fill").font(.system(size: 9, weight: .medium))
+                Text(verbatim: chosen?.name ?? L("This Mac")).font(.system(size: 11, weight: .medium)).lineLimit(1)
+            }
+            .foregroundStyle(chosen == nil ? theme.secondary : theme.accent)
+            .frame(maxWidth: 120)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .help("Who does it: this Mac, or one of your bots")
+        .accessibilityLabel("Who does it")
+        .onAppear { Task { await link.refresh() } }
+    }
+
+    /// Two bots of one name are told apart by their Space.
+    private func title(_ b: BotInfo) -> String {
+        link.bots.filter { $0.name == b.name }.count > 1 && !b.space.isEmpty ? "\(b.name) (\(b.space))" : b.name
     }
 }
 

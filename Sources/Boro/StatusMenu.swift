@@ -25,6 +25,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.delegate = self
         for m in [showHide, login] { m.target = self }
         menu.addItem(showHide)
+        let bots = NSMenuItem(title: L("Bots"), action: #selector(openBots), keyEquivalent: "b") // MARK: feat/bots
+        bots.target = self
+        menu.addItem(bots)
         let settings = NSMenuItem(title: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
@@ -55,6 +58,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleBoro() { AppSettings.shared.prefs.boroHidden.toggle() }
     @objc private func openSettings() { AppDelegate.shared?.showSettings() }
+    @objc private func openBots() { BotsWindowController.shared.show() } // MARK: feat/bots
     @objc private func quit() { AppDelegate.quitByUser() }
     @objc private func checkForUpdates() { Updater.shared.checkForUpdates() }
     @objc private func playGoal() { FootballService.shared.playLastGoal() }

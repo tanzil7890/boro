@@ -67,6 +67,14 @@ struct BoroTask: Codable, Identifiable, Equatable {
     var runs = 0
     /// False when the engine reported that its command sandbox is off; Boro then asks before every command.
     var sandboxed = true
+    // MARK: feat/bots - a task handed to a bot on Boro's server instead of to this Mac (BotTasks.swift)
+    /// The bot's id, and its name as it was when the task was handed over.
+    var bot: String?
+    var botName: String?
+    /// The task's id on the server.
+    var remote: String?
+    /// What the bot asked, while it waits for your answer.
+    var question: String?
 
     init(prompt: String, title: String) {
         self.prompt = prompt
@@ -100,6 +108,10 @@ struct BoroTask: Codable, Identifiable, Equatable {
         unread = get(.unread, false)
         runs = get(.runs, 0)
         sandboxed = get(.sandboxed, true)
+        bot = try? c.decodeIfPresent(String.self, forKey: .bot)
+        botName = try? c.decodeIfPresent(String.self, forKey: .botName)
+        remote = try? c.decodeIfPresent(String.self, forKey: .remote)
+        question = try? c.decodeIfPresent(String.self, forKey: .question)
     }
 }
 
@@ -131,6 +143,11 @@ final class TaskCenter {
     var attachments: [TaskAttachment] = []
     /// Bumped to give the composer keyboard focus (hotkey, drop, palette).
     var focusTick = 0
+    // MARK: feat/bots
+    /// The bot the composer hands to (its id), or nil for this Mac.
+    var botID: String?
+    /// One line under the composer when what is in it cannot be handed over as it is.
+    var note: String?
 
     @ObservationIgnored private var runs: [UUID: TaskRun] = [:]
     @ObservationIgnored private var outcome: [UUID: (ok: Bool, why: String)] = [:]
@@ -155,8 +172,8 @@ final class TaskCenter {
     var liveCount: Int { tasks.filter(\.live).count }
     var unreadCount: Int { tasks.filter(\.unread).count }
     /// The task is waiting for your answer on the approval card.
-    func needsAnswer(_ id: UUID) -> Bool { BoroModel.shared.permissions.contains { $0.taskID == id } }
-    var anyNeedsAnswer: Bool { BoroModel.shared.permissions.contains { $0.taskID != nil } }
+    func needsAnswer(_ id: UUID) -> Bool { BoroModel.shared.permissions.contains { $0.taskID == id } || (task(id)?.live == true && task(id)?.question != nil) }
+    var anyNeedsAnswer: Bool { BoroModel.shared.permissions.contains { $0.taskID != nil } || tasks.contains { $0.live && $0.question != nil } }
 
     // MARK: Loading and saving
 
@@ -176,9 +193,10 @@ final class TaskCenter {
         for dir in (try? fm.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: nil)) ?? [] {
             guard let d = try? Data(contentsOf: dir.appendingPathComponent("task.json")),
                   var t = try? JSONDecoder().decode(BoroTask.self, from: d) else { continue }
-            if t.live {
+            // feat/bots: a bot works on the server, so its task went on while Boro was closed. It is followed again.
+            if t.live, t.bot == nil || t.remote == nil {
                 t.state = .stopped
-                t.error = "Boro quit while this was running."
+                t.error = t.bot == nil ? "Boro quit while this was running." : "Boro quit before this reached the bot."
                 t.ended = t.ended ?? Date()
                 t.activity = ""
             }
@@ -205,7 +223,7 @@ final class TaskCenter {
         chmod(url.path, 0o600)
     }
 
-    private func change(_ id: UUID, now: Bool = false, _ f: (inout BoroTask) -> Void) {
+    func change(_ id: UUID, now: Bool = false, _ f: (inout BoroTask) -> Void) {
         guard let i = tasks.firstIndex(where: { $0.id == id }) else { return }
         var t = tasks[i]
         f(&t)
@@ -314,6 +332,7 @@ final class TaskCenter {
 
     func openPage() {
         load()
+        Task { await BotsLink.shared.refresh() } // feat/bots: the picker shows the bots there are now
         BoroModel.shared.openFromCommand(page: .tasks)
         focusTick += 1
         markSeen()
@@ -357,9 +376,22 @@ final class TaskCenter {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let items = attachments
+        // feat/bots: handed to a bot when one is chosen. What a bot cannot take stays in the composer, with the reason.
+        let bot = BotTasks.target
+        if bot != nil, let why = BotTasks.refusal(items, text: text) { note = why; return }
+        note = nil
         draft = ""
         attachments = []
-        start(prompt: text, attachments: items)
+        if let bot { BotTasks.start(prompt: text, attachments: items, bot: bot) } else { start(prompt: text, attachments: items) }
+    }
+
+    /// feat/bots: a task that starts its life elsewhere takes its place on the list.
+    func add(_ t: BoroTask) {
+        load()
+        try? FileManager.default.createDirectory(at: folder(t.id), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        withAnimation(BoroModel.openSpring) { tasks.insert(t, at: 0) }
+        save(t.id, now: true)
+        sync()
     }
 
     @discardableResult
@@ -455,7 +487,7 @@ final class TaskCenter {
 
     // MARK: Running
 
-    private static func sessionKey(_ id: UUID) -> String { "boro-task-" + id.uuidString }
+    static func sessionKey(_ id: UUID) -> String { "boro-task-" + id.uuidString }
 
     /// What every task is told, after Claude Code's own instructions.
     private static let rules = """
@@ -491,7 +523,7 @@ final class TaskCenter {
 
     private func launch(_ id: UUID, text: String, resume: Bool) {
         guard task(id) != nil else { return }
-        if tasks.filter({ $0.state == .running }).count >= Self.maxRunning {
+        if tasks.filter({ $0.state == .running && $0.bot == nil }).count >= Self.maxRunning {   // feat/bots: a bot's work is not on this Mac
             waiting.append((id, text, resume))
             change(id) { $0.state = .preparing; $0.activity = "Waiting for another task to finish" }
             sync()
@@ -668,7 +700,7 @@ final class TaskCenter {
     }
 
     /// The notch character keeps "working" for a session that has been quiet for under ten minutes; a long step still counts.
-    private func keepAlive(_ id: UUID) {
+    func keepAlive(_ id: UUID) {
         let now = Date()
         if let last = lastTouch[id], now.timeIntervalSince(last) < 30 { return }
         lastTouch[id] = now
@@ -693,7 +725,7 @@ final class TaskCenter {
         }
     }
 
-    private func finish(_ id: UUID, _ state: BoroTask.State, _ why: String?) {
+    func finish(_ id: UUID, _ state: BoroTask.State, _ why: String?) {
         guard let before = task(id) else { return }
         let files = state == .done ? collectOutputs(id) : []
         let watching = BoroModel.shared.expanded && BoroModel.shared.page == .tasks
@@ -702,6 +734,7 @@ final class TaskCenter {
             t.error = why
             t.ended = Date()
             t.activity = ""
+            t.question = nil
             if before.state == .running, let s = t.started { t.spent += Date().timeIntervalSince(s) }
             if state == .done {
                 for i in t.steps.indices where t.steps[i].status == .active { t.steps[i].status = .done }
@@ -722,7 +755,7 @@ final class TaskCenter {
     }
 
     private func startWaiting() {
-        guard !waiting.isEmpty, tasks.filter({ $0.state == .running }).count < Self.maxRunning else { return }
+        guard !waiting.isEmpty, tasks.filter({ $0.state == .running && $0.bot == nil }).count < Self.maxRunning else { return }
         let next = waiting.removeFirst()
         launch(next.id, text: next.text, resume: next.resume)
     }
@@ -764,7 +797,7 @@ final class TaskCenter {
     }
 
     /// A small capsule beside the closed pill while tasks work.
-    private func sync() {
+    func sync() {
         let live = tasks.filter(\.live)
         guard !live.isEmpty else { ActivityCenter.end(id: "tasks"); return }
         let name = live[0].title
@@ -779,6 +812,7 @@ final class TaskCenter {
 
     func stop(_ id: UUID) {
         guard let t = task(id), t.live else { return }
+        if t.bot != nil { BotTasks.stop(id); return }   // feat/bots
         if let run = runs[id] {
             userStopped.insert(id)
             change(id) { $0.activity = "Stopping" }
@@ -791,6 +825,7 @@ final class TaskCenter {
     /// Try again: carries on in the same conversation when there is one.
     func retry(_ id: UUID) {
         guard let t = task(id), !t.live else { return }
+        if t.bot != nil { BotTasks.retry(id); return }   // feat/bots
         if t.sessionMade {
             launch(id, text: "Carry on where you stopped and finish the task.", resume: true)
         } else {
@@ -801,6 +836,8 @@ final class TaskCenter {
     /// A follow-up on a finished task: same conversation, same folder.
     func reply(_ id: UUID, _ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // feat/bots: a bot also takes an answer while it waits for one.
+        if let t = task(id), t.bot != nil, !text.isEmpty, !t.live || t.question != nil { BotTasks.reply(id, text); return }
         guard let t = task(id), !t.live, !text.isEmpty else { return }
         if t.sessionMade {
             launch(id, text: text, resume: true)
@@ -812,6 +849,7 @@ final class TaskCenter {
     /// Takes a finished task off the list. Its folder goes to the Trash, so its files can be got back.
     func remove(_ id: UUID) {
         guard let t = task(id), !t.live else { return }
+        BotTasks.forget(id)   // feat/bots
         saveWork[id]?.cancel()
         saveWork[id] = nil
         withAnimation(BoroModel.openSpring) { tasks.removeAll { $0.id == id } }
@@ -826,9 +864,10 @@ final class TaskCenter {
     /// Boro is quitting: the engines are told to stop and the cards say what happened.
     func terminate() {
         for (_, run) in runs { run.terminateNow() }
-        for t in tasks where t.live {
+        for t in tasks where t.live && (t.bot == nil || t.remote == nil) {   // feat/bots: a bot carries on without Boro
             change(t.id, now: true) { $0.state = .stopped; $0.error = "Boro quit while this was running."; $0.ended = Date(); $0.activity = "" }
         }
+        for t in tasks where t.live { write(t.id) }
         ActivityCenter.end(id: "tasks")
     }
 
@@ -857,7 +896,7 @@ final class TaskCenter {
             ["id": t.id.uuidString, "title": t.title, "state": t.state.rawValue, "activity": t.activity, "steps": t.steps.map { "\($0.status.rawValue): \($0.text)" },
              "result": t.result, "error": t.error ?? "", "outputs": t.outputs, "inputs": t.inputs, "runs": t.runs, "sandboxed": t.sandboxed, "cost": t.cost,
              "read": t.receipt.read, "written": t.receipt.written, "commands": t.receipt.commands, "asked": t.receipt.asked, "spent": t.spent,
-             "needsAnswer": needsAnswer(t.id)]
+             "needsAnswer": needsAnswer(t.id), "bot": t.botName ?? "", "remote": t.remote ?? "", "question": t.question ?? ""]
         }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let d = try? JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys]) { try? d.write(to: url) }

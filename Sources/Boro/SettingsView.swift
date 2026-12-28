@@ -132,6 +132,8 @@ struct SettingsView: View {
                 }
         case .extras: // MARK: feat/first-install
                 ExtrasSettingsSection()
+        case .bots: // MARK: feat/bots
+                BotsSettingsSection()
         case .boro:
                 BoroShapeSettingsSection()
                 BoroExtrasSettingsSection() // MARK: feat/extras
@@ -458,6 +460,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             w.title = "\(AppIdentity.name) Settings"
             w.isReleasedWhenClosed = false
             w.contentMinSize = NSSize(width: 760, height: 560)
+            w.identifier = AppMenu.settingsWindowID // feat/bots
             w.delegate = self
             if Self.offscreenTest {
                 w.setFrameOrigin(NSPoint(x: -30000, y: 0))
@@ -488,7 +491,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private static var offscreenTest: Bool { Env.isolated && ProcessInfo.processInfo.environment["BORO_TEST_OFFSCREEN"] == "1" }
 
     func windowWillClose(_ notification: Notification) {
-        AppMenu.becomeAccessory()
+        AppMenu.becomeAccessory(closing: notification.object as? NSWindow) // feat/bots: not while the Bots window is open
         SettingsWindowState.shared.visible = false
         // A closed window keeps its SwiftUI tree alive (timers, previews, observation updates), so
         // drop it once the close has finished. The frame and the last page come back on the next open.
