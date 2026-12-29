@@ -65,6 +65,7 @@
 "Automatically check for updates (daily)" = "Rechercher les mises à jour automatiquement (chaque jour)";
 "Back" = "Retour";
 "Back to live" = "Revenir au direct";
+"Back to the Notch" = "Retour dans l’encoche";
 "Balance" = "Solde";
 "Balanced, like steady rain" = "Équilibré, comme une pluie régulière";
 "Basic (scrolls while you speak)" = "Basique (défile pendant que vous parlez)";
@@ -462,6 +463,7 @@
 "Opened" = "Ouverte";
 "Opens in your default browser. Boro does not see your results." = "S’ouvre dans votre navigateur. Boro ne voit pas vos résultats.";
 "Opponent goal (shake + deflate)" = "But adverse (secousse et dégonflage)";
+"Out on the desktop" = "Dehors, sur le bureau";
 "Output" = "Sortie";
 "Output volume" = "Volume de sortie";
 "Page views" = "Pages vues";
@@ -612,6 +614,7 @@
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "S’affiche dans une capsule près de l’encoche. Les capsules doivent être activées dans les réglages.";
 "Shows in the closed boro while nothing else needs the space." = "S’affiche dans l’îlot fermé quand rien d’autre n’a besoin de la place.";
 "Shows under the boro, hidden from screen sharing" = "S’affiche sous l’îlot, masqué lors du partage d’écran";
+"Sit Still" = "Rester sage";
 "Skip" = "Passer";
 "Sleeping" = "Endormi";
 "Sleeps the screen now" = "Met l’écran en veille";
@@ -646,6 +649,7 @@
 "System & Media" = "Système et médias";
 "System monitor (samples every 2 s only while open)" = "Moniteur système (toutes les 2 s, seulement quand il est ouvert)";
 "System monitor is off in Settings." = "Le moniteur système est désactivé dans les réglages.";
+"Take a Nap" = "Faire une sieste";
 "Team" = "Équipe";
 "Teleprompter" = "Téléprompteur";
 "Tell me after" = "Me prévenir après";
@@ -726,6 +730,7 @@
 "Waiting" = "En attente";
 "Waiting for location permission" = "En attente de l’accès à la position";
 "Waiting for Reminders access" = "En attente d’accès aux rappels";
+"Wake Up" = "Se réveiller";
 "Wallpaper" = "Fond d’écran";
 "Watch the replay" = "Voir le replay";
 "Watching a video (Cinema)" = "Lecture d’une vidéo (cinéma)";

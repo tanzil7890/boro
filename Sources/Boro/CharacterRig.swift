@@ -16,6 +16,25 @@ final class CharacterRigView: NSView {
     static let design = CGSize(width: 124, height: 120)
     static let rate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
 
+    /// Out on the desktop, DeskCharacter turns the whole figure to face the other way (`facing`) and moves it as it
+    /// walks, hops and is patted (`stage`). In the boro both stay as they are.
+    let facing = CALayer()
+    let stage = CALayer()
+    /// The rigs that show the live character in the boro (not a preview, not the one on the desktop): the
+    /// character can be dragged out of them onto the desktop.
+    private static let live = NSHashTable<CharacterRigView>.weakObjects()
+    var pullable = false { didSet { if pullable { Self.live.add(self) } else { Self.live.remove(self) } } }
+
+    /// A live rig with a character in it is on screen under this point (screen coordinates).
+    static func liveRig(at p: CGPoint) -> Bool {
+        live.allObjects.contains { v in
+            guard let w = v.window, w.isVisible, v.pack != nil, !v.isHiddenOrHasHiddenAncestor else { return false }
+            return w.convertToScreen(v.convert(v.bounds, to: nil)).insetBy(dx: -6, dy: -6).contains(p)
+        }
+    }
+
+    /// The point `stage` turns and squashes about, from the top left of the view (0 to 1): its feet by default.
+    var stagePivot = CGPoint(x: 0.5, y: 1) { didSet { if stagePivot != oldValue { needsLayout = true } } }
     private let root = CALayer()
     private let backing = CAGradientLayer()
     private let glowBelow = CAGradientLayer()
@@ -52,6 +71,7 @@ final class CharacterRigView: NSView {
     private var pack: CharacterPack?
     private var frameValue = CharacterFrame()
     private var contentKey = ""
+    private var deskShown = false
     private var appliedSerial = -1
     private var running = false
     private var pausedTime: CFTimeInterval = 0
@@ -64,7 +84,9 @@ final class CharacterRigView: NSView {
         layer?.masksToBounds = false
         root.bounds = CGRect(origin: .zero, size: Self.design)
         // The view is flipped, so AppKit already flips this layer tree (top-left origin, y down).
-        layer?.addSublayer(root)
+        layer?.addSublayer(facing)
+        facing.addSublayer(stage)
+        stage.addSublayer(root)
 
         backing.type = .radial
         backing.colors = [NSColor.black.cgColor, NSColor.black.cgColor, NSColor.black.withAlphaComponent(0).cgColor]
@@ -113,6 +135,12 @@ final class CharacterRigView: NSView {
     override func layout() {
         super.layout()
         CATransaction.begin(); CATransaction.setDisableActions(true)
+        // Only bounds and position: their transforms are DeskCharacter's.
+        facing.bounds = bounds
+        facing.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        stage.bounds = bounds
+        stage.anchorPoint = stagePivot
+        stage.position = CGPoint(x: bounds.width * stagePivot.x, y: bounds.height * stagePivot.y)
         if fitArt, let pack, let r = Self.artRect(pack), r.width > 1, r.height > 1 {
             let k = min(bounds.width / r.width, bounds.height / r.height)
             root.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
@@ -187,10 +215,13 @@ final class CharacterRigView: NSView {
         if packChanged && fitArt { needsLayout = true }
         frameValue = f
         guard let pack else { clear(); return }
-        let media = pack.media(for: f.state, alt: f.alt)
+        var media = pack.media(for: f.state, alt: f.alt)
+        // Out on the desktop: a pose of its own takes the still's place, drawn like the idle still (same size, same place).
+        let desk = compact ? nil : f.desk.flatMap { pack.desk[$0] }
+        if let desk { var m = pack.media["idle"] ?? CharacterMedia(); m.still = desk; m.video = nil; media = m }
         let compactSrc = compact ? pack.compactSource(for: f.state, alt: f.alt) : nil
-        let useVideo = !f.stills && darkBackdrop && !compact && media?.video != nil
-        let key = "\(pack.id)|\(f.state.rawValue)|\(f.alt)|\(useVideo)|\(compactSrc != nil)"
+        let useVideo = desk == nil && !f.stills && darkBackdrop && !compact && media?.video != nil
+        let key = "\(pack.id)|\(f.state.rawValue)|\(f.alt)|\(useVideo)|\(compactSrc != nil)|\(desk == nil ? "" : f.desk ?? "")"
         let restart = f.serial != appliedSerial || packChanged
         let contentChanged = key != contentKey
         appliedSerial = f.serial
@@ -199,12 +230,13 @@ final class CharacterRigView: NSView {
         CATransaction.begin(); CATransaction.setDisableActions(true)
         if contentChanged || restart {
             if !restart && contentChanged {
-                // Same state, other art (the second idle pose): a soft crossfade only.
-                let t = CATransition(); t.type = .fade; t.duration = 0.38
+                // Same state, other art (the second idle pose): a soft crossfade only. A step of a walk swaps at once.
+                let t = CATransition(); t.type = .fade; t.duration = desk != nil || deskShown ? 0.07 : 0.38
                 mot.add(t, forKey: "swap")
             }
             setContent(media: media, compact: compactSrc, video: useVideo)
         }
+        deskShown = desk != nil
         CATransaction.commit()
         if restart { restartAnimations(entry: true) } else if contentChanged { restartAnimations(entry: false) }
         updateRunning()
@@ -390,6 +422,12 @@ final class CharacterRigView: NSView {
             kf("transform.translation.y", [12, -2, 0], times: [0, 0.55, 1], dur: 0.6, timing: .easeOut, on: ent)
             kf("transform.scale.x", [0.86, 1.03, 1], times: [0, 0.55, 1], dur: 0.6, timing: .easeOut, on: ent)
             kf("transform.scale.y", [0.9, 0.98, 1], times: [0, 0.55, 1], dur: 0.6, timing: .easeOut, on: ent)
+        }
+
+        // Out on the desktop, a pose of its own only breathes (DeskCharacter moves the figure). Asleep, the z's still rise.
+        if deskShown && f.state != .sleeping {
+            if !still { breathe(3.4) }
+            return
         }
 
         switch f.state {
@@ -637,11 +675,11 @@ extension CharacterRigView {
     /// slot is 44 x 30 with `compact`.
     static func snapshot(_ state: CharacterState, pack: CharacterPack, alt: Bool = false, clones: [CharacterClone] = [],
                          size: CGSize = CharacterRigView.design, fitArt: Bool = false, compact: Bool = false,
-                         backdrop: NSColor = NSColor(white: 0.3, alpha: 1), scale: CGFloat = 2) -> CGImage? {
+                         backdrop: NSColor = NSColor(white: 0.3, alpha: 1), scale: CGFloat = 2, desk: String? = nil) -> CGImage? {
         let v = CharacterRigView(frame: NSRect(origin: .zero, size: size))
         v.compact = compact
         v.fitArt = fitArt
-        v.apply(CharacterFrame(state: state, alt: alt, serial: 1, stills: true), pack: pack)
+        v.apply(CharacterFrame(state: state, alt: alt, serial: 1, stills: true, desk: desk), pack: pack)
         v.layoutSubtreeIfNeeded()
         let (shown, more) = CloneLook.visible(clones, cells: CloneStripView.maxCells)
         let cellsW = clones.isEmpty ? 0 : CloneStripView.inset + CGFloat(shown.count + (more > 0 ? 1 : 0)) * CloneCellLayers.size.width
@@ -689,6 +727,7 @@ struct CharacterRig: NSViewRepresentable {
         v.compact = compact
         v.fitArt = fitArt
         v.darkBackdrop = darkBackdrop
+        v.pullable = frame == nil && !compact
         v.externallyPaused = engine.screensAsleep || AppSettings.shared.boroAway /* MARK: feat/extras - hidden, or Game Mode */ && frame == nil
         v.apply(frame ?? engine.frame, pack: frame == nil ? engine.pack : pack)
     }

@@ -200,6 +200,33 @@ enum DebugChannel {
                 try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
                 try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("char-rig-\(st.rawValue)\(helpers.isEmpty ? "" : "-x\(helpers.count)").png"))
             }
+        case "pet": // MARK: feat/desk-character  pet:<out|home|land|walk:<dx>|pat|perk|nap|still|fail|throw|pose:<name>|pack:<id>|pull|drop|tonotch|left|right>, then pet-snap:<name>
+            let sub = (parts.count > 1 ? parts[1] : "out").split(separator: ":", maxSplits: 1).map(String.init)
+            DeskCharacter.shared.debug(sub.first ?? "out", sub.count > 1 ? sub[1] : nil)
+        case "pet-snap": // the desktop character's window as it is now, and a line that says where it is and what it does
+            try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
+            let name = parts.count > 1 ? parts[1] : "pet"
+            if let img = DeskCharacter.shared.debugImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("pet-\(name).png"))
+            }
+            try? DeskCharacter.shared.debugLine.write(to: snapshotDir.appendingPathComponent("pet-\(name).txt"), atomically: true, encoding: .utf8)
+        case "desk-sheet": // every built-in character in every desk pose, as the rig draws them (stills), in one picture
+            try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
+            let packs = CharacterLibrary.shared.packs.filter(\.isBuiltIn), poses: [String?] = [nil] + DeskPose.allCases.map(\.rawValue)
+            let cw = 124 * 2, ch = 120 * 2
+            if let ctx = CGContext(data: nil, width: cw * poses.count, height: ch * packs.count, bitsPerComponent: 8, bytesPerRow: 0,
+                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                for (r, pack) in packs.enumerated() { for (c, pose) in poses.enumerated() {
+                    // A pose the pack has no art for is left dark.
+                    let missing = pose != nil && pack.desk[pose!] == nil
+                    if let img = CharacterRigView.snapshot(.idle, pack: pack, backdrop: NSColor(white: missing ? 0.12 : (c % 2 == 0 ? 0.86 : 0.8), alpha: 1), desk: pose) {
+                        ctx.draw(img, in: CGRect(x: c * cw, y: (packs.count - 1 - r) * ch, width: cw, height: ch))
+                    }
+                } }
+                if let img = ctx.makeImage() {
+                    try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("desk-sheet.png"))
+                }
+            }
         case "clones-film": // clones-film:<spawn|wave|done|poof> one clone of the current pack through a scenario, 0 to 1.8 s
             let sc = parts.count > 1 ? parts[1] : "spawn"
             guard let pack = CharacterEngine.shared.pack ?? CharacterLibrary.shared.fallback else { break }

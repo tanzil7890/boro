@@ -65,6 +65,7 @@
 "Automatically check for updates (daily)" = "अपडेट अपने आप जाँचें (रोज़)";
 "Back" = "पीछे";
 "Back to live" = "लाइव पर लौटें";
+"Back to the Notch" = "नॉच में वापस";
 "Balance" = "बैलेंस";
 "Balanced, like steady rain" = "संतुलित, लगातार बारिश जैसी";
 "Basic (scrolls while you speak)" = "बेसिक (बोलते समय चलता है)";
@@ -462,6 +463,7 @@
 "Opened" = "खुला";
 "Opens in your default browser. Boro does not see your results." = "आपके ब्राउज़र में खुलता है। Boro आपके नतीजे नहीं देखता।";
 "Opponent goal (shake + deflate)" = "विरोधी गोल (हिलना और सिकुड़ना)";
+"Out on the desktop" = "डेस्कटॉप पर बाहर";
 "Output" = "आउटपुट";
 "Output volume" = "आउटपुट की आवाज़";
 "Page views" = "पेज व्यू";
@@ -612,6 +614,7 @@
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "नॉच के पास कैप्सूल में दिखता है। सेटिंग्स में लाइव कैप्सूल चालू होने चाहिए।";
 "Shows in the closed boro while nothing else needs the space." = "बंद आइलैंड में तब दिखता है जब किसी और को जगह न चाहिए।";
 "Shows under the boro, hidden from screen sharing" = "आइलैंड के नीचे दिखता है, स्क्रीन शेयरिंग में छिपा रहता है";
+"Sit Still" = "शांत बैठो";
 "Skip" = "छोड़ें";
 "Sleeping" = "सो रहा है";
 "Sleeps the screen now" = "स्क्रीन अभी बंद करता है";
@@ -646,6 +649,7 @@
 "System & Media" = "सिस्टम और मीडिया";
 "System monitor (samples every 2 s only while open)" = "सिस्टम मॉनिटर (हर 2 सेकंड, सिर्फ़ खुला होने पर)";
 "System monitor is off in Settings." = "सिस्टम मॉनिटर सेटिंग्स में बंद है।";
+"Take a Nap" = "झपकी लो";
 "Team" = "टीम";
 "Teleprompter" = "टेलीप्रॉम्प्टर";
 "Tell me after" = "इतनी देर बाद बताएँ";
@@ -726,6 +730,7 @@
 "Waiting" = "इंतज़ार";
 "Waiting for location permission" = "लोकेशन की अनुमति का इंतज़ार";
 "Waiting for Reminders access" = "रिमाइंडर की अनुमति का इंतज़ार";
+"Wake Up" = "जागो";
 "Wallpaper" = "वॉलपेपर";
 "Watch the replay" = "रीप्ले देखें";
 "Watching a video (Cinema)" = "वीडियो देखते समय (सिनेमा)";

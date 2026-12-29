@@ -14,9 +14,11 @@ Hover over it and it opens into a panel with your music, weather, calendar, a fo
 
 ## New in 1.1
 
-**A character in your notch.** Wisp is there from the start. Pick Bud or Bloom instead, or switch the character off, in Settings › Character. It naps when you are away, moves to your music, slips away when a video goes full screen and waits beside Claude Code when it needs your OK. On a phone call it holds a phone to its ear, and in a meeting (Zoom, Google Meet, Teams, Cal.com and the like) it puts a headset on. You can also add your own character packs.
+**A character in your notch.** Wisp is there from the start. Pick Bud, Bloom, Tot or Pip the pup instead, or switch the character off, in Settings › Character. It naps when you are away, moves to your music, slips away when a video goes full screen and waits beside Claude Code when it needs your OK. On a phone call it holds a phone to its ear, and in a meeting (Zoom, Google Meet, Teams, Cal.com and the like) it puts a headset on. You can also add your own character packs.
 
-<img src="docs/images/1.1/characters.png" alt="The three characters: Wisp, Bud and Bloom" width="560">
+**Out on the desktop.** The character can leave the notch: it comes down on a thread, stands on the Dock and wanders. Each one gets along in its own way: Wisp floats, Bud bounces, Bloom tumbles, Tot walks, Pip trots. Its eyes follow the pointer. Pat it, pick it up, throw it (the screen's edges are walls, all four); double-click it to open the notch; right-click it for its menu. Drag it out of the notch to let it out, and drop it on the notch to put it back. It goes back in by itself for a full-screen video and for a meeting. The switch is "Out on the desktop" in Settings › Character.
+
+<img src="docs/images/1.1/characters.png" alt="Three of the characters: Wisp, Bud and Bloom" width="560">
 
 **Shadow Clones.** While Claude Code runs helper agents, a small clone appears for each one with its name and status. It waves when that helper needs your OK and vanishes in a puff when it finishes. The clones also show in the closed boro and on the Touch Bar.
 

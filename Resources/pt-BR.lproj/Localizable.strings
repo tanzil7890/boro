@@ -65,6 +65,7 @@
 "Automatically check for updates (daily)" = "Buscar atualizações automaticamente (todo dia)";
 "Back" = "Voltar";
 "Back to live" = "Voltar ao vivo";
+"Back to the Notch" = "Voltar para o notch";
 "Balance" = "Saldo";
 "Balanced, like steady rain" = "Equilibrado, como chuva constante";
 "Basic (scrolls while you speak)" = "Básico (rola enquanto você fala)";
@@ -462,6 +463,7 @@
 "Opened" = "Aberto";
 "Opens in your default browser. Boro does not see your results." = "Abre no seu navegador. O Boro não vê seus resultados.";
 "Opponent goal (shake + deflate)" = "Gol do adversário (tremor e murchar)";
+"Out on the desktop" = "Solto na mesa";
 "Output" = "Saída";
 "Output volume" = "Volume de saída";
 "Page views" = "Visualizações";
@@ -612,6 +614,7 @@
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Aparece em uma cápsula ao lado do notch. As cápsulas precisam estar ativadas nos Ajustes.";
 "Shows in the closed boro while nothing else needs the space." = "Aparece na ilha fechada quando nada mais precisa do espaço.";
 "Shows under the boro, hidden from screen sharing" = "Aparece sob a ilha, oculto ao compartilhar a tela";
+"Sit Still" = "Ficar quieto";
 "Skip" = "Pular";
 "Sleeping" = "Dormindo";
 "Sleeps the screen now" = "Põe a tela em repouso";
@@ -646,6 +649,7 @@
 "System & Media" = "Sistema e mídia";
 "System monitor (samples every 2 s only while open)" = "Monitor do sistema (a cada 2 s, só enquanto aberto)";
 "System monitor is off in Settings." = "O monitor do sistema está desativado nos Ajustes.";
+"Take a Nap" = "Tirar uma soneca";
 "Team" = "Time";
 "Teleprompter" = "Teleprompter";
 "Tell me after" = "Avisar depois de";
@@ -726,6 +730,7 @@
 "Waiting" = "Aguardando";
 "Waiting for location permission" = "Aguardando permissão de localização";
 "Waiting for Reminders access" = "Aguardando acesso a Lembretes";
+"Wake Up" = "Acordar";
 "Wallpaper" = "Papel de parede";
 "Watch the replay" = "Ver o replay";
 "Watching a video (Cinema)" = "Vendo um vídeo (cinema)";

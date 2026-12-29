@@ -65,6 +65,7 @@
 "Automatically check for updates (daily)" = "Buscar actualizaciones automáticamente (a diario)";
 "Back" = "Atrás";
 "Back to live" = "Volver al directo";
+"Back to the Notch" = "Volver al notch";
 "Balance" = "Saldo";
 "Balanced, like steady rain" = "Equilibrado, como lluvia constante";
 "Basic (scrolls while you speak)" = "Básico (avanza mientras hablas)";
@@ -462,6 +463,7 @@
 "Opened" = "Abierta";
 "Opens in your default browser. Boro does not see your results." = "Se abre en tu navegador. Boro no ve tus resultados.";
 "Opponent goal (shake + deflate)" = "Gol del rival (temblor y desinflado)";
+"Out on the desktop" = "Fuera, en el escritorio";
 "Output" = "Salida";
 "Output volume" = "Volumen de salida";
 "Page views" = "Páginas vistas";
@@ -612,6 +614,7 @@
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Se muestra en una cápsula junto al notch. Las cápsulas deben estar activadas en Ajustes.";
 "Shows in the closed boro while nothing else needs the space." = "Se ve en la isla cerrada cuando nada más necesita el espacio.";
 "Shows under the boro, hidden from screen sharing" = "Se muestra bajo la isla, oculto al compartir pantalla";
+"Sit Still" = "Quedarse quieto";
 "Skip" = "Omitir";
 "Sleeping" = "Durmiendo";
 "Sleeps the screen now" = "Suspende la pantalla ya";
@@ -646,6 +649,7 @@
 "System & Media" = "Sistema y multimedia";
 "System monitor (samples every 2 s only while open)" = "Monitor del sistema (cada 2 s, solo mientras está abierto)";
 "System monitor is off in Settings." = "El monitor del sistema está desactivado en Ajustes.";
+"Take a Nap" = "Echar una siesta";
 "Team" = "Equipo";
 "Teleprompter" = "Teleprónter";
 "Tell me after" = "Avisarme después de";
@@ -726,6 +730,7 @@
 "Waiting" = "Esperando";
 "Waiting for location permission" = "Esperando permiso de ubicación";
 "Waiting for Reminders access" = "Esperando acceso a Recordatorios";
+"Wake Up" = "Despertar";
 "Wallpaper" = "Fondo de pantalla";
 "Watch the replay" = "Ver la repetición";
 "Watching a video (Cinema)" = "Viendo un vídeo (cine)";

@@ -67,5 +67,19 @@
     0,
     1,
     1
-  ]
+  ],
+  "desktop": {
+    "gait": "tumble",
+    "boop": "art/desk-boop.png",
+    "drag": "art/desk-drag.png",
+    "fall": "art/desk-fall.png",
+    "hello": "art/desk-hello.png",
+    "land": "art/desk-land.png",
+    "lookLeft": "art/desk-lookLeft.png",
+    "lookRight": "art/desk-lookRight.png",
+    "perk": "art/desk-perk.png",
+    "slump": "art/desk-slump.png",
+    "walkA": "art/desk-walkA.png",
+    "walkB": "art/desk-walkB.png"
+  }
 }

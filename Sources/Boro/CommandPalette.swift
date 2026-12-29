@@ -136,6 +136,15 @@ enum BuiltinCommands {
             }
             return out
         }
+        // feat/desk-character: lets the character out on the desktop, or calls it back into the notch.
+        r.registerDynamic(id: "builtin.deskpet") {
+            guard CharacterEngine.shared.active else { return [] }
+            let out = AppSettings.shared.prefs.character.desktop
+            return [PaletteCommand(id: "character.desktop", title: out ? "Call the character back to the notch" : "Let the character out on the desktop",
+                                   symbol: out ? "arrow.up.to.line" : "figure.walk", keywords: ["character", "pet", "desktop", "notch", "walk"], group: "Character") {
+                DeskCharacter.setOnDesktop(!out)
+            }]
+        }
         r.registerDynamic(id: "builtin.keepawake") {
             let k = KeepAwake.shared
             var out = [PaletteCommand(id: "keepawake.toggle", title: k.active ? "Turn off keep awake" : "Keep Mac awake",

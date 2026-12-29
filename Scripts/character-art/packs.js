@@ -32,7 +32,11 @@ const PACKS = {
     meeting: { look: [.06, .06] },
     // On a call and in a meeting: props.js puts a handset at its side, and a headset on it.
     call: { bd: [[-.5, .72, .2, .25]], look: [.045, .035] },
-    inMeeting: {} } },
+    inMeeting: {} },
+    // Out on the desktop (see DeskCharacter.swift): it bounces along, so two looks are enough for a step.
+    desk: { walkA: { bd: [B1], look: [.05, 0] }, walkB: { bd: [B1], DONE: 1 }, drag: { bd: [B1], es: [.128, .185], look: [0, .04] }, perk: { bd: [B1], es: [.128, .185] },
+      boop: { bd: [B1], DONE: 1 }, lookLeft: { bd: [B1], look: [-.06, .01] }, lookRight: { bd: [B1], look: [.06, .01] }, fall: { es: [.128, .185], look: [0, -.03] },
+      land: { DONE: 2, sq: 1.12 }, slump: { es: [.115, .1], look: [0, -.05] }, hello: { bd: [[.5, .78, .2, .27]], DONE: 1 } } },
   bloom: { w: 372, h: 335, zm: .8, cy: .11, tb: { zm: .5 }, make: bloom, poses: {
     idle: {}, idleAlt: { rot: .14, look: [.055, .03] },
     sleeping: { rot: -.1, DONE: 2 },
@@ -43,13 +47,18 @@ const PACKS = {
     shelf: { DONE: 1, gap: .23, shift: 3.5 },
     meeting: { look: [.06, .055] },
     call: { look: [.045, .035] },
-    inMeeting: {} } } };
+    inMeeting: {} },
+    // Out on the desktop: it tumbles like a wheel, so the two steps are two turns of its bumps.
+    desk: { walkA: { rot: .39, look: [.05, 0] }, walkB: { rot: .785, look: [.05, 0] }, drag: { es: [.126, .18], look: [0, .04] }, perk: { es: [.126, .18] },
+      boop: { DONE: 1, rot: .14 }, lookLeft: { look: [-.06, .01] }, lookRight: { look: [.06, .01] }, fall: { es: [.126, .18], rot: .5 },
+      land: { DONE: 2 }, slump: { es: [.112, .1], look: [0, -.05], rot: -.1 }, hello: { DONE: 1, rot: .3 } } } };
 const TB = ['idle', 'thinking', 'approval', 'finished', 'sleeping'];
 // Everything to render: [file, pose, width, height].
 const JOBS = [];
 for (const [id, p] of Object.entries(PACKS)) {
   for (const [s, o] of Object.entries(p.poses))
     JOBS.push([`${id}/${s}`, { ...p.make(o), zm: p.zm, cy: p.cy, ox: (o.shift || 0) * 2 * p.zm / (p.h / 3) }, p.w, p.h]);
+  for (const [s, o] of Object.entries(p.desk)) JOBS.push([`${id}/desk-${s}`, { ...p.make(o), zm: p.zm, cy: p.cy }, p.w, p.h]);
   // Touch Bar stills: a close-up of the face. The manifest's "face" says where the eyes are,
   // for the round clone faces in the closed pill.
   for (const s of TB) {

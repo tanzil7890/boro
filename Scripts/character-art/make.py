@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Renders the art of Boro's built-in characters (Wisp, Bud and Bloom).
+"""Renders the art of Boro's built-in characters (Wisp, Bud, Bloom, Tot and Pip).
 
 The poses are drawn with WebGL in headless Google Chrome, then saved as PNGs. For Bud and Bloom
-shader.js has the shapes and the light and packs.js the poses; Wisp, a small figure with arms,
-has its own pair, wisp-shader.js and wisp.js. The handset and the headset of Bud and Bloom
-(on a call, in a meeting) are in props.js and are laid over their stills here. Needs Google
-Chrome and Pillow.
+shader.js has the shapes and the light and packs.js the poses. The figures (Wisp, Tot and Pip) are
+drawn by figure-shader.js; their shapes and poses are in wisp.js, tot.js and pip.js. The handset and
+the headset of Bud and Bloom (on a call, in a meeting) are in props.js and are laid over their
+stills here. Each character has the stills of the notch's states, small ones for the Touch Bar, and
+"desk-" stills for when it is out on the desktop. Needs Google Chrome and Pillow.
 
   python3 Scripts/character-art/make.py             write the stills into Resources/Characters/<id>/art
+                                                    (a still that is already there and looks the same is left alone)
   python3 Scripts/character-art/make.py --out DIR   write them into DIR instead, to look at them first
   python3 Scripts/character-art/make.py --check     change nothing; list stills that differ from Resources
 
@@ -19,9 +21,9 @@ from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKS = os.path.normpath(os.path.join(HERE, "..", "..", "Resources", "Characters"))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-IDS = ("wisp", "bud", "bloom")
-# The pages that draw them: wisp.html has Wisp, render.html has Bud and Bloom.
-PAGES = ("wisp.html", "render.html")
+IDS = ("wisp", "bud", "bloom", "tot", "pip")
+# The pages that draw them: figures.html has Wisp, Tot and Pip, render.html has Bud and Bloom.
+PAGES = ("figures.html", "render.html")
 # The puff when a movie starts: where the balls sit around the body (x, y, size; in body widths).
 PUFF = [(-.30, -.10, .20), (.33, -.16, .17), (-.16, -.36, .13), (.20, .12, .15), (-.36, .20, .11), (.40, .24, .09), (.02, -.30, .10)]
 
@@ -81,7 +83,7 @@ def outside_idle(stills, leeway=15):
     for pack in IDS:
         left, top, right, _ = outline_box(stills[pack + "/idle"])
         for name, image in sorted(stills.items()):
-            if not name.startswith(pack + "/") or "/tb-" in name or name.endswith("/movie"):
+            if not name.startswith(pack + "/") or "/tb-" in name or "/desk-" in name or name.endswith("/movie"):
                 continue
             l, t, r, _ = outline_box(image)
             over = {"left": left - l, "right": r - right, "top": top - t}
@@ -89,6 +91,18 @@ def outside_idle(stills, leeway=15):
             if worst:
                 bad.append((name, ", ".join(f"{v} px past the {k}" for k, v in worst.items())))
     return bad
+
+
+def same(path, image):
+    """The still at `path` looks like `image`. The graphics card may round a channel a step differently from run to
+    run, and a sample on an outline may fall on the other side: so a few values may be off, and most by 2 at most."""
+    if not os.path.exists(path):
+        return False
+    old = Image.open(path).convert("RGBA")
+    if old.size != image.size:
+        return False
+    off = [v for v in ImageChops.difference(old, image).tobytes() if v > 2]
+    return len(off) <= 12 and max(off, default=0) <= 24
 
 
 def main():
@@ -105,20 +119,17 @@ def main():
     for name, image in sorted(stills.items()):
         pack, still = name.split("/")
         path = os.path.join(dest, pack, "art", still + ".png")
-        if check:
-            # The graphics card may round a channel one step differently from run to run.
-            old = Image.open(path).convert("RGBA") if os.path.exists(path) else None
-            same = old is not None and old.size == image.size and max(ImageChops.difference(old, image).tobytes()) <= 2
-            if not same:
-                differ += 1
+        if not same(path, image):
+            differ += 1
+            if check:
                 print("differs:", os.path.relpath(path, os.path.join(HERE, "..", "..")))
-            continue
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        image.save(path, optimize=True)
+            else:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                image.save(path, optimize=True)
     if check:
         print(f"{len(stills)} stills rendered, {differ} differ from Resources/Characters, {len(wide)} leave the idle outline")
         sys.exit(1 if differ or wide else 0)
-    print(f"{len(stills)} stills written to {dest}")
+    print(f"{len(stills)} stills rendered, {differ} written to {dest}")
 
 
 if __name__ == "__main__":

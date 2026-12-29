@@ -21,8 +21,12 @@ struct CharacterSettingsSections: View {
             if let pack, !pack.credit.isEmpty {
                 Text(pack.credit).font(.caption).foregroundStyle(.secondary)
             }
+            Toggle("Out on the desktop", isOn: $settings.prefs.character.desktop)
+                .onChange(of: settings.prefs.character.desktop) { _, _ in engine.tick() }
+            Text("The character leaves the notch and lives on your desktop: it stands on the Dock, wanders, watches the pointer, and you can pat it, pick it up and throw it. Drag it out of the notch, and drop it on the notch to put it back. Right-click it for its menu. It goes back in by itself for a full-screen video and for a meeting.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Reduce motion (stills only)", isOn: $settings.prefs.character.reduceMotion)
-            Text("Also follows macOS Reduce Motion, and shows stills in Low Power Mode. Videos and animations pause whenever the boro is hidden or the screen sleeps.")
+            Text("Also follows macOS Reduce Motion, and shows stills in Low Power Mode: then the character stays in the notch. Videos and animations pause whenever the boro is hidden or the screen sleeps.")
                 .font(.caption).foregroundStyle(.secondary)
             if TouchBarAPI.available {
                 Toggle("Show in Touch Bar", isOn: $settings.prefs.character.touchBar)

@@ -36,7 +36,7 @@ const wear = (h, o, eye, col, bowAt) => o.gear == 'bow'
 
 // 1. Wisp: a small ghost, white with a lilac shade, that floats; its sheet ends in a wavy edge.
 //    A spark floats beside it and takes the state's colour.
-//    Wisp is now a built-in character. Its art is made by ../wisp.js and ../wisp-shader.js;
+//    Wisp is now a built-in character. Its art is made by ../wisp.js and ../figure-shader.js;
 //    this is the option as it was first shown, and the app does not use it.
 function wisp(o = {}) {
   const H = { c: [0, .26, 0], r: [.80, .80, .74] }, [A, C, B] = o.col || ['#F4F1FF', '#8A7FDB', '#FFFFFF'];

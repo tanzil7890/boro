@@ -65,6 +65,7 @@
 "Automatically check for updates (daily)" = "Automatisch nach Updates suchen (täglich)";
 "Back" = "Zurück";
 "Back to live" = "Zurück zu live";
+"Back to the Notch" = "Zurück in die Notch";
 "Balance" = "Guthaben";
 "Balanced, like steady rain" = "Ausgewogen, wie gleichmäßiger Regen";
 "Basic (scrolls while you speak)" = "Einfach (läuft, während du sprichst)";
@@ -462,6 +463,7 @@
 "Opened" = "Geöffnet";
 "Opens in your default browser. Boro does not see your results." = "Öffnet sich in deinem Browser. Boro sieht deine Ergebnisse nicht.";
 "Opponent goal (shake + deflate)" = "Gegentor (Wackeln und Schrumpfen)";
+"Out on the desktop" = "Draußen auf dem Schreibtisch";
 "Output" = "Ausgabe";
 "Output volume" = "Ausgabelautstärke";
 "Page views" = "Seitenaufrufe";
@@ -612,6 +614,7 @@
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Erscheint in einer Kapsel neben der Notch. Live-Kapseln müssen in den Einstellungen an sein.";
 "Shows in the closed boro while nothing else needs the space." = "Erscheint in der geschlossenen Insel, wenn nichts anderes den Platz braucht.";
 "Shows under the boro, hidden from screen sharing" = "Erscheint unter der Insel, bei Bildschirmfreigabe verborgen";
+"Sit Still" = "Still sitzen";
 "Skip" = "Überspringen";
 "Sleeping" = "Schläft";
 "Sleeps the screen now" = "Schaltet den Bildschirm aus";
@@ -646,6 +649,7 @@
 "System & Media" = "System und Medien";
 "System monitor (samples every 2 s only while open)" = "Systemmonitor (alle 2 s, nur solange geöffnet)";
 "System monitor is off in Settings." = "Der Systemmonitor ist in den Einstellungen aus.";
+"Take a Nap" = "Nickerchen machen";
 "Team" = "Team";
 "Teleprompter" = "Teleprompter";
 "Tell me after" = "Bescheid geben nach";
@@ -726,6 +730,7 @@
 "Waiting" = "Wartet";
 "Waiting for location permission" = "Warten auf Standortfreigabe";
 "Waiting for Reminders access" = "Warten auf Zugriff auf Erinnerungen";
+"Wake Up" = "Aufwachen";
 "Wallpaper" = "Hintergrundbild";
 "Watch the replay" = "Wiederholung ansehen";
 "Watching a video (Cinema)" = "Video läuft (Kino)";

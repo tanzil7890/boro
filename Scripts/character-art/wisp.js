@@ -2,7 +2,7 @@
 // lilac shade, that floats. Its sheet ends in a wavy hem. A spark floats beside it and takes the
 // state's colour: yellow normally, blue while Claude works, orange when Claude needs you, green
 // when done, violet asleep.
-// Drawn by wisp-shader.js. Units: x right, y up, z towards the viewer; the head is 0.8 wide (half width).
+// Drawn by figure-shader.js. Units: x right, y up, z towards the viewer; the head is 0.8 wide (half width).
 //
 // The rule of packs.js holds here too: every pose stays inside the idle pose's outline box
 // (make.py checks it, 5 pt leeway). The idle spark sits high, above the arm's reach, so that
@@ -14,8 +14,8 @@ const uvY = y => { const py = y - .95, pz = -6; return 4.15 * (py * .9872 + pz *
 // A part of the body: centre, radii, turn (counter-clockwise), how softly it joins the rest.
 const E = (c, r, rot = 0, k = .2) => ({ c, r, rot, k });
 // Solid parts: an ellipsoid, and an arc (a stitch or a band, facing forward). g = gloss, f = 1 eye glints, 2 a light.
-const SE = (c, r, col, o = {}) => ({ t: 0, c, b: [...r, 0], col, rz: o.rz || 0, ry: o.ry || 0, g: o.g ?? .15, f: o.f || 0 });
-const SA = (c, ra, an, rb, col, o = {}) => ({ t: 1, c, b: [ra, an, rb, 0], col, rz: o.rz || 0, ry: o.ry || 0, g: o.g ?? .1, f: o.f || 0 });
+const SE = (c, r, col, o = {}) => ({ t: 0, c, b: [...r, 0], col, rz: o.rz || 0, ry: o.ry || 0, rx: o.rx || 0, g: o.g ?? .15, f: o.f || 0 });
+const SA = (c, ra, an, rb, col, o = {}) => ({ t: 1, c, b: [ra, an, rb, 0], col, rz: o.rz || 0, ry: o.ry || 0, rx: o.rx || 0, g: o.g ?? .1, f: o.f || 0 });
 // A band from p to q ([x, y, z]) that bows out by `sag`, to the left of the way from p to q (to the right when negative).
 const bow = (p, q, sag, rb, col, o = {}) => {
   const L = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1e-6, ux = (q[0] - p[0]) / L, uz = (q[2] - p[2]) / L;   // the band's plane stands on this line
@@ -42,10 +42,11 @@ const P = (c, r, col, soft, a) => ({ c, r, col, soft, a });
 // the outline (edge), so the white also reads on a light boro.
 const SKIN = { A: '#F4F1FF', C: LILAC, gloss: .55, edge: .7 };
 // The two small arms, each [x, y, z, turn]: at its sides, one at the chin, both out, both together in front,
-// one up to the handset at its ear, one up in a wave.
+// one up to the handset at its ear, one up in a wave, both out to the sides (it floats along).
 const ARMS = { down: [[-.80, -.36, .12, 1.0], [.80, -.36, .12, -1.0]], chin: [[-.80, -.36, .12, 1.0], [.34, -.20, .62, -1.1]],
                up: [[-.82, -.02, .1, 2.2], [.82, -.02, .1, -2.2]], clap: [[-.2, -.34, .68, -.7], [.2, -.34, .68, .7]],
-               phone: [[-.80, -.36, .12, 1.0], [.80, -.05, .34, -.25]], wave: [[-.82, -.02, .1, 2.2], [.80, -.36, .12, -1.0]] };
+               phone: [[-.80, -.36, .12, 1.0], [.80, -.05, .34, -.25]], wave: [[-.82, -.02, .1, 2.2], [.80, -.36, .12, -1.0]],
+               out: [[-.86, -.1, .1, 1.6], [.86, -.1, .1, -1.6]] };
 
 // One pose. look (where the eyes point), mode (1 happy eyes, 2 sleeping eyes), big (eye size),
 // oh (a round mouth), arms (see ARMS), sink (the head and arms come down by this much; the hem
@@ -100,11 +101,17 @@ const PACK = { w: 372, h: 360, zm: .94, cy: .0814, tb: { zm: .6, cy: uvY(.26) },
   // On the phone: the handset at its ear, held up with one arm, and it talks.
   call: { look: [.04, .03], oh: true, arms: 'phone', phone: true },
   // In a meeting: a headset with a microphone, and a wave to the others.
-  inMeeting: { arms: 'wave', headset: true } } };
+  inMeeting: { arms: 'wave', headset: true } },
+  // Out on the desktop (see DeskCharacter.swift). These only have to fit the picture, not the idle outline.
+  desk: { walkA: { arms: 'out', look: [.05, 0] }, walkB: { look: [.05, .02] }, drag: { big: 1.14, oh: true }, perk: { big: 1.14, look: [0, .03] },
+    boop: { mode: 1 }, lookLeft: { look: [-.07, .01] }, lookRight: { look: [.07, .01] }, fall: { big: 1.14, oh: true, arms: 'up' },
+    land: { mode: 2, arms: 'out', sink: .1 }, yawn: { mode: 2, oh: true, arms: 'up' }, slump: { mode: 2, sink: .16, dot: false, spark: [.9, -.2], accent: LILAC },
+    hello: { mode: 1, arms: 'wave' } } };
 // Everything to render: [file, pose, width, height].
 const JOBS = [];
 for (const [s, o] of Object.entries(PACK.poses))
   JOBS.push([`wisp/${s}`, { ...wisp(o), zm: PACK.zm, cy: PACK.cy, ox: (o.shift || 0) * 2 * PACK.zm / (PACK.h / 3) }, PACK.w, PACK.h]);
+for (const [s, o] of Object.entries(PACK.desk)) JOBS.push([`wisp/desk-${s}`, { ...wisp(o), zm: PACK.zm, cy: PACK.cy }, PACK.w, PACK.h]);
 // Touch Bar stills: the face and shoulders. The whole still is the "face" of the manifest (the
 // round clone faces in the closed pill). The spark sits in the top right corner, which the round
 // faces cut off.

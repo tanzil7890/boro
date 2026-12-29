@@ -1,6 +1,6 @@
 // Draws one pose of Bud or Bloom with WebGL: a soft 3D shape (a signed distance field, ray
 // marched), one key light, a soft reflection and flat eyes on the front. (Wisp is a figure with
-// arms and has its own, wisp-shader.js.)
+// arms, is drawn by figure-shader.js, as are Tot and Pip.)
 // The poses are in packs.js; make.py runs this in headless Chrome and saves the PNGs.
 const BUD = 0, BLOOM = 1, BALL = 2;
 const FS = `#version 300 es

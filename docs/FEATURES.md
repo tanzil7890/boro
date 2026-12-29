@@ -368,6 +368,10 @@ Measured on an M1 MacBook Pro (8 GB), release build:
   and Bitwarden normally do).
 - **Shelf drag detection** watches the system drag pasteboard while you drag near the top centre
   of the screen. Dropping directly onto the open Shelf tab always works.
+- **The character on the desktop** stands on the bottom of the screen's visible area (the top of the
+  Dock). It does not climb onto windows, it is not shown in full-screen Spaces, and it stays in the
+  notch in Low Power Mode and with Reduce Motion. Its eyes follow the pointer in three steps (left,
+  ahead, right), not smoothly.
 - **The character's call and meeting looks** go by the app that has the microphone on; nothing
   is listened to and no permission is needed. FaceTime, your iPhone's calls and chat apps such as
   WhatsApp, Telegram and Signal count as a call. Zoom, Teams, Webex, Slack, Discord and every
@@ -389,6 +393,8 @@ Sources/Boro/Apps.swift     the Apps page: the list of tiles, the grid, search a
 Sources/Boro/Task*.swift    hand-off tasks: model and store, engine, gate, views, self-test
 Sources/Boro/Bot*.swift     bots: the Bots window, the server and the bots' computers on this Mac, the notch's key and API, tasks to a bot, the row of bots and alerts in the notch, settings, self-test
 Sources/Boro/CallWatch.swift  which app has the microphone on: the character's call and meeting looks
+Sources/Boro/DeskCharacter.swift  the character out on the desktop: its window, how it gets along, the pointer, its menu
+Scripts/character-art/        draws the built-in characters' stills (make.py; the figures' shapes and poses are beside it)
 Server/                       Boro's server for the bots (TypeScript). Its own git repository, ignored by this one
 Vendor/mediaremote-adapter/   BSD-3 now-playing adapter (unmodified)
 Resources/                    Info.plist, app icon, characters, translations (*.lproj)

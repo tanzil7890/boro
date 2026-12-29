@@ -1,6 +1,6 @@
 // What Bud and Bloom hold and wear on a call and in a meeting: a telephone handset and a headset.
 // The two are one shape each, drawn by shader.js, which has no parts to put on them. So the
-// props are drawn here on their own, with wisp-shader.js (same camera, same light), and make.py
+// props are drawn here on their own, with figure-shader.js (same camera, same light), and make.py
 // lays each "<id>/+<still>" over "<id>/<still>". The body is given too, so it hides what is
 // behind it, but it is not drawn (hold).
 //
