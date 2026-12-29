@@ -125,7 +125,7 @@ struct ClaudeUsagePane: View {
         let now = Date().timeIntervalSince1970
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(title.uppercased()).font(.system(size: 9.5, weight: .bold)).tracking(0.6).foregroundStyle(theme.secondary)
+                Text(theme.flat ? title : title.uppercased()).font(.system(size: theme.flat ? 11 : 9.5, weight: theme.flat ? .medium : .bold)).tracking(theme.flat ? 0 : 0.6).foregroundStyle(theme.secondary)
                 Spacer()
                 if let end = w.end, w.active {
                     Text("resets in \(ClaudeUsage.short(end - now))").font(.system(size: 10, weight: .medium)).foregroundStyle(theme.secondary)

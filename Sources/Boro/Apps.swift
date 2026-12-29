@@ -348,81 +348,105 @@ struct AppsPage: View {
     @Bindable private var state = AppsState.shared
     private let settings = AppSettings.shared
     @FocusState private var focused: Bool
+    /// What the card shows. Everything, until a line on the left is picked.
+    @State private var filter: Filter = .all
 
-    static let columns = 8
-    static let recentChips = 5
-    private let grid = Array(repeating: GridItem(.flexible(minimum: 50), spacing: 4), count: AppsPage.columns)
+    enum Filter: Hashable { case recent, all, group(BoroApp.Group), more }
+
+    static let columns = 7
+    private let grid = Array(repeating: GridItem(.flexible(minimum: 40), spacing: 2), count: AppsPage.columns)
 
     var body: some View {
         let p = settings.prefs
         let apps = BoroApps.listed(p)
+        let on = apps.filter { BoroApps.isOn($0, p) }
+        let off = apps.filter { !BoroApps.isOn($0, p) }
+        let recent = state.recents.compactMap { id in on.first { $0.id == id } }
         let q = state.query.trimmingCharacters(in: .whitespaces)
-        VStack(alignment: .leading, spacing: 8) {
-            ToolField(theme: theme, placeholder: "Search apps, press Return to open the first", text: $state.query, focus: $focused) {
-                if !q.isEmpty, let first = BoroApps.search(q, in: apps).first { BoroApps.tap(first) }
+        let found = q.isEmpty ? [] : BoroApps.search(q, in: apps)
+        // A line that is no longer there (the last recent one, the last tile under More apps) falls back to everything.
+        let shown: Filter = {
+            switch filter {
+            case .recent: return recent.isEmpty ? .all : .recent
+            case .more: return off.isEmpty ? .all : .more
+            case .group(let g): return on.contains { $0.group == g } ? .group(g) : .all
+            case .all: return .all
             }
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
-                    if q.isEmpty { browse(apps, p) } else { results(BoroApps.search(q, in: apps), p, q) }
+        }()
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                if !recent.isEmpty { line("Recent", recent.count, .recent, shown, q) }
+                line("All", on.count, .all, shown, q)
+                ForEach(BoroApp.Group.allCases) { g in
+                    let n = on.filter { $0.group == g }.count
+                    if n > 0 { line(g.title, n, .group(g), shown, q) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 2)
+                if !off.isEmpty { line("More apps", off.count, .more, shown, q) }
+                Spacer(minLength: 0)
+                Button { AppDelegate.shared?.showSettings(page: .extras) } label: {
+                    Text(L("Switch apps on and off in Settings › Extras")).font(.system(size: 10)).foregroundStyle(theme.ink3)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 9)
+            }
+            .frame(width: 118)
+            VStack(alignment: .leading, spacing: 8) {
+                InkField(theme: theme, placeholder: "Search apps, press Return to open the first", text: $state.query, focus: $focused) {
+                    if let first = found.first { BoroApps.tap(first) }
+                }
+                InkCard(theme: theme, pad: 6) {
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if !q.isEmpty {
+                                if found.isEmpty {
+                                    Text(String(format: L("No app matches “%@”"), q)).font(.system(size: 11.5)).foregroundStyle(theme.ink3).padding(8)
+                                } else {
+                                    // Return opens the first one, so it is the one that is lit.
+                                    tiles(found, p, picked: found.first?.id)
+                                }
+                            } else {
+                                switch shown {
+                                case .recent: tiles(recent, p)
+                                case .group(let g): tiles(on.filter { $0.group == g }, p)
+                                case .more: more(off, p)
+                                case .all:
+                                    tiles(on, p)
+                                    if !off.isEmpty { more(off, p) }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
         .padding(.bottom, 14)
-        .onAppear { state.query = ""; focused = true }
+        .onAppear { state.query = ""; filter = .all; focused = true }
     }
 
-    @ViewBuilder private func browse(_ apps: [BoroApp], _ p: Prefs) -> some View {
-        let on = apps.filter { BoroApps.isOn($0, p) }
-        let off = apps.filter { !BoroApps.isOn($0, p) }
-        // The tiles opened last, as one line of chips. Not worth a line while the grid is a single row.
-        let recent = on.count > Self.columns ? state.recents.compactMap { id in on.first { $0.id == id } } : []
-        if !recent.isEmpty { recents(Array(recent.prefix(Self.recentChips))) }
-        ForEach(BoroApp.Group.allCases) { g in
-            let list = on.filter { $0.group == g }
-            if !list.isEmpty { section(g.title, list, p) }
-        }
-        if !off.isEmpty { section("More apps", off, p, note: "Click one to add it") }
-        Button { AppDelegate.shared?.showSettings(page: .extras) } label: {
-            Text(L("Switch apps on and off in Settings › Extras")).font(.system(size: 10)).foregroundStyle(theme.tertiary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder private func results(_ found: [BoroApp], _ p: Prefs, _ q: String) -> some View {
-        if found.isEmpty {
-            Text(String(format: L("No app matches “%@”"), q)).font(.system(size: 11)).foregroundStyle(theme.tertiary).padding(.vertical, 14)
-        } else {
-            tiles(found, p)
+    private func line(_ title: String, _ count: Int, _ f: Filter, _ shown: Filter, _ q: String) -> some View {
+        InkSideRow(theme: theme, title: title, detail: "\(count)", selected: q.isEmpty && shown == f) {
+            state.query = ""
+            filter = f
         }
     }
 
-    private func recents(_ list: [BoroApp]) -> some View {
-        HStack(spacing: 8) {
-            Text(L("Recent")).font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.tertiary)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 5) {
-                    ForEach(list) { a in ToolPill(theme: theme, title: a.title, symbol: a.symbol) { BoroApps.tap(a) } }
-                }
-                .padding(.vertical, 1)
-            }
-        }
-    }
-
-    private func section(_ title: String, _ list: [BoroApp], _ p: Prefs, note: String? = nil) -> some View {
+    /// The tiles that are switched off: a click adds one and opens it.
+    private func more(_ list: [BoroApp], _ p: Prefs) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(L(title)).font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.tertiary)
-                if let note { Text(L(note)).font(.system(size: 10)).foregroundStyle(theme.tertiary) }
+                Text(L("More apps")).font(.system(size: 11, weight: .medium)).foregroundStyle(theme.ink2)
+                Text(L("Click one to add it")).font(.system(size: 11)).foregroundStyle(theme.ink3)
             }
+            .padding(.horizontal, 8).padding(.top, 4)
             tiles(list, p)
         }
     }
 
-    private func tiles(_ list: [BoroApp], _ p: Prefs) -> some View {
-        LazyVGrid(columns: grid, spacing: 4) {
-            ForEach(list) { AppTile(app: $0, theme: theme, on: BoroApps.isOn($0, p)) }
+    private func tiles(_ list: [BoroApp], _ p: Prefs, picked: String? = nil) -> some View {
+        LazyVGrid(columns: grid, spacing: 2) {
+            ForEach(list) { AppTile(app: $0, theme: theme, on: BoroApps.isOn($0, p), picked: $0.id == picked) }
         }
     }
 }
@@ -432,28 +456,28 @@ struct AppTile: View {
     let theme: Theme
     /// False for a tile that is still to be added: a click switches it on and opens it.
     let on: Bool
+    /// The tile Return opens.
+    var picked = false
     @State private var hover = false
 
     var body: some View {
         let lit = app.lit()
         Button { BoroApps.tap(app) } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Image(systemName: lit ? (app.litSymbol ?? app.symbol) : app.symbol)
                     .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(lit ? KeepAwakeButton.yellow : (hover ? theme.accent : theme.primary.opacity(on ? 0.9 : 0.55)))
-                    .frame(width: 36, height: 34)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.card.opacity(hover || lit ? 1.8 : (on ? 1 : 0.5))))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.cardStroke, lineWidth: 0.5))
+                    .foregroundStyle(theme.ink.opacity(on ? 1 : 0.45))
+                    .frame(height: 20)
                     .overlay(alignment: .topTrailing) {
-                        if !on {
-                            Image(systemName: "plus.circle.fill").font(.system(size: 10))
-                                .foregroundStyle(theme.accent).background(Circle().fill(theme.pill)).offset(x: 4, y: -4)
-                        }
+                        if !on { Image(systemName: "plus.circle.fill").font(.system(size: 10)).foregroundStyle(theme.ink2).offset(x: 10, y: -3) }
                     }
-                Text(L(app.title)).font(.system(size: 10)).foregroundStyle(hover ? theme.primary : (on ? theme.secondary : theme.tertiary))
-                    .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 2)
+                Text(L(app.title)).font(.system(size: 10.5, weight: lit || picked ? .medium : .regular))
+                    .foregroundStyle(hover || lit || picked ? theme.ink : (on ? theme.ink2 : theme.ink3))
+                    .lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 2)
             }
-            .frame(maxWidth: .infinity).frame(height: 56)
+            .frame(maxWidth: .infinity).frame(height: 42)
+            // Lit while it is on (Keep Awake), picked, or under the pointer.
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(lit || picked ? theme.select : (hover ? theme.fill : Color.clear)))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())

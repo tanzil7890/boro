@@ -15,32 +15,6 @@ struct ShelfView: View {
         let dropping = targeted || model.shelfDragActive
         let items = shelf.items(on: Shelves.shared.current) // MARK: feat/extras
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                ShelfSwitcher(theme: theme)
-                Text(items.isEmpty ? "Drag files, images, text or links onto the boro" : "\(items.count) item\(items.count == 1 ? "" : "s") · drag out to use · right-click for more")
-                    .font(.system(size: 11)).foregroundStyle(theme.tertiary).lineLimit(1)
-                Spacer()
-                if let gone = shelf.pendingUndo {
-                    UndoBar(name: gone.name, theme: theme)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
-                if items.count > 1 { ToolPill(theme: theme, title: "Copy All", symbol: "doc.on.doc") { shelf.copyAll(on: Shelves.shared.current) }.help("Copy every item on this shelf") }
-                if !items.isEmpty {
-                    Button {
-                        if confirmClear { shelf.clear(on: Shelves.shared.current); confirmClear = false }
-                        else { confirmClear = true; Task { try? await Task.sleep(for: .seconds(3)); confirmClear = false } }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "trash").font(.system(size: 10, weight: .semibold))
-                            Text(confirmClear ? "Clear Shelf?" : "Clear All").font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundStyle(confirmClear ? Color.red : theme.primary)
-                        .padding(.horizontal, 10).frame(height: 24)
-                        .background(Capsule().fill(theme.card))
-                    }
-                    .buttonStyle(PressScaleStyle())
-                }
-            }
             ZStack {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -51,10 +25,10 @@ struct ShelfView: View {
                 }
                 if dropping {
                     HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(theme.dark ? Color(white: 0.13).opacity(0.96) : Color(white: 0.95).opacity(0.96)))
+                        RoundedRectangle(cornerRadius: Ink.radius, style: .continuous)
+                            .strokeBorder(theme.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                            .background(RoundedRectangle(cornerRadius: Ink.radius, style: .continuous)
+                                .fill(theme.dark ? Color(white: 0.09) : Color(white: 0.95)))
                             .overlay(
                                 VStack(spacing: 6) {
                                     Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 26)).foregroundStyle(theme.primary)
@@ -71,6 +45,27 @@ struct ShelfView: View {
                 }
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.8), value: dropping)
+            Spacer(minLength: 0)
+            // feat/ink: under the cards, one line: which shelf, what is on it, and what you can do with all of it.
+            InkActionLine(theme: theme, height: 34) {
+                ShelfSwitcher(theme: theme)
+                Text(items.isEmpty ? "Drag files, images, text or links onto the boro" : "\(items.count) item\(items.count == 1 ? "" : "s") · drag out to use · right-click for more")
+                    .font(.system(size: 11)).foregroundStyle(theme.ink3).lineLimit(1)
+            } right: {
+                if let gone = shelf.pendingUndo {
+                    UndoBar(name: gone.name, theme: theme)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
+                if items.count > 1 {
+                    InkGhost(theme: theme, title: "Copy All", symbol: "doc.on.doc") { shelf.copyAll(on: Shelves.shared.current) }.help("Copy every item on this shelf")
+                }
+                if !items.isEmpty {
+                    InkGhost(theme: theme, title: confirmClear ? "Clear Shelf?" : "Clear All", symbol: "trash", tint: confirmClear ? .red : nil) {
+                        if confirmClear { shelf.clear(on: Shelves.shared.current); confirmClear = false }
+                        else { confirmClear = true; Task { try? await Task.sleep(for: .seconds(3)); confirmClear = false } }
+                    }
+                }
+            }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: shelf.pendingUndo?.id)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -89,12 +84,12 @@ struct DropTile: View {
     let highlighted: Bool
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "plus").font(.system(size: 18, weight: .light)).foregroundStyle(theme.tertiary)
-            Text("Drop here").font(.system(size: 10)).foregroundStyle(theme.tertiary)
+            Image(systemName: "plus").font(.system(size: 18, weight: .light)).foregroundStyle(theme.ink3)
+            Text("Drop here").font(.system(size: 10)).foregroundStyle(theme.ink3)
         }
-        .frame(width: 88, height: 112)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(theme.tertiary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .frame(width: 92, height: 122)
+        .background(RoundedRectangle(cornerRadius: Ink.radius, style: .continuous)
+            .strokeBorder(theme.ink3.opacity(highlighted ? 1 : 0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }
 
@@ -138,14 +133,14 @@ struct ShelfTile: View {
                             .font(.system(size: 22, weight: .light)).foregroundStyle(theme.secondary)
                     }
                 }
-                .frame(width: 56, height: 56)
+                .frame(width: 62, height: 62)
                 .opacity(missing ? 0.35 : 1)
                 Text(missing ? "Missing: \(item.name)" : item.name)
                     .font(.system(size: 10, weight: .medium)).foregroundStyle(missing ? .red : theme.primary)
                     .lineLimit(2).multilineTextAlignment(.center)
                     .frame(width: 80)
             }
-            .frame(width: 88, height: 112)
+            .frame(width: 92, height: 122)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.card.opacity(hover ? 1.6 : 1)))
             // Click opens, drag takes it out (and off the Shelf once dropped), right-click for more.
             .overlay(ShelfDragArea(item: item, onHover: { h in tileHover = h }))
@@ -219,16 +214,15 @@ struct TabSwitch: View {
                         if labels == .all || (labels == .selected && selected) { Text(tab.1).font(.system(size: 11, weight: .medium)) }
                         if tab.0 == .shelf, !ShelfStore.shared.items.isEmpty {
                             Text("\(ShelfStore.shared.items.count)").font(.system(size: 9, weight: .bold).monospacedDigit())
-                                .foregroundStyle(theme.onAccent)
-                                .padding(.horizontal, 4).background(Capsule().fill(theme.accent))
+                                .foregroundStyle(theme.accentText)
+                                .padding(.horizontal, 4).background(Capsule().fill(theme.accentFill))
                         }
                     }
-                    .foregroundStyle(selected ? theme.primary : theme.secondary)
+                    .foregroundStyle(selected ? theme.ink : theme.ink2)
                     .padding(.horizontal, labels == .all ? 10 : 8).frame(height: 24)
                     .background {
                         if selected {
-                            Capsule().fill(theme.accent.opacity(theme.dark ? 0.26 : 0.16))
-                                .overlay(Capsule().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.5))
+                            Capsule().fill(theme.ink.opacity(theme.dark ? 0.18 : 0.1))
                                 .matchedGeometryEffect(id: "tab", in: ns)
                         }
                     }
@@ -240,6 +234,6 @@ struct TabSwitch: View {
             }
         }
         .padding(2)
-        .background(Capsule().fill(theme.card.opacity(0.6)))
+        .background(Capsule().fill(theme.fill))
     }
 }

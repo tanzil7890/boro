@@ -91,8 +91,14 @@ struct ExpandedContent: View {
                 .frame(height: 132)
                 .padding(.top, 8)
                 .transition(Self.pageTransition)
+                // feat/ink: a task is waiting for you: say so on Home, one click from the answer.
+                if model.page == .widgets, HomeNeeds.showing {
+                    HomeNeeds(theme: theme)
+                        .padding(.top, HomeNeeds.gap)
+                        .transition(Self.pageTransition)
+                }
                 BottomRow(theme: theme)
-                    .frame(height: 36)
+                    .frame(height: 39)
                     .padding(.top, 10)
                     .transition(Self.pageTransition)
                 Spacer(minLength: 0)
@@ -116,11 +122,11 @@ struct IconButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(active ? theme.accent : (hover ? theme.primary : theme.secondary))
+                .foregroundStyle(active || hover ? theme.ink : theme.ink2)
                 .frame(width: 28, height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(theme.card.opacity(hover || active ? 1 : 0))
+                        .fill(active ? theme.select : (hover ? theme.fill : Color.clear))
                 )
                 .contentShape(Rectangle())
         }
@@ -213,6 +219,8 @@ struct TopRow: View {
             TasksButton(theme: theme) // MARK: feat/tasks (its dot says when a task needs you)
             if bots { BotsButton(theme: theme) } // MARK: feat/bots (the way into the Bots window; its dot says when a bot needs you)
         }.frame(width: dense ? 25 : nil) }
+        .padding(.horizontal, 3).frame(height: 28)
+        .background(Capsule().fill(theme.fill))
         .fixedSize()
     }
 
@@ -263,7 +271,7 @@ struct CardsRow: View {
         let cards = self.cards
         GeometryReader { geo in
             let spacing: CGFloat = 10
-            let weights = cards.map { $0 == .nowPlaying ? 1.75 : 1.0 }
+            let weights = cards.map { $0 == .nowPlaying ? 2.0 : 1.0 }
             let total = weights.reduce(0, +)
             let fitting = total > 0 ? (geo.size.width - spacing * CGFloat(max(cards.count - 1, 0))) / total : 0
             let unit = CardScroll<EmptyView>.unit(fitting, cards: cards) // MARK: feat/extras
@@ -316,10 +324,10 @@ struct CardContainer<Content: View>: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(theme.card.opacity(hover && AppSettings.shared.prefs.polish ? 1.5 : 1))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(dropTarget ? theme.primary.opacity(0.5) : theme.cardStroke, lineWidth: dropTarget ? 1.5 : 0.5))
+                    RoundedRectangle(cornerRadius: Ink.radius, style: .continuous)
+                        .fill(theme.fill.opacity(hover && AppSettings.shared.prefs.polish ? 1.4 : 1))
+                        .overlay(RoundedRectangle(cornerRadius: Ink.radius, style: .continuous)
+                            .strokeBorder(theme.ink.opacity(dropTarget ? 0.5 : 0), lineWidth: 1.5))
                 )
                 .opacity(model.editing ? 0.5 : 1)
                 .allowsHitTesting(!model.editing)
@@ -401,29 +409,29 @@ struct NowPlayingCard: View {
     private let np = NowPlaying.shared
 
     var body: some View {
-        HStack(spacing: 12) {
-            ArtworkView(image: np.artwork, size: 84, corner: 14)
-                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
-                .onTapGesture { openPlayer() }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(np.hasMedia ? np.title : "Nothing playing")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.primary).lineLimit(1)
-                Text(np.artist)
-                    .font(.system(size: 11)).foregroundStyle(theme.secondary).lineLimit(1)
-                Spacer(minLength: 4)
-                ProgressLine(theme: theme)
-                    .frame(height: 3)
-                Spacer(minLength: 6)
-                HStack(spacing: 0) {
-                    control("backward.fill", 13) { np.send(.previous) }
-                    Spacer(minLength: 0)
-                    control(np.isPlaying ? "pause.fill" : "play.fill", 19) { np.send(.togglePlayPause) }
-                    Spacer(minLength: 0)
-                    control("forward.fill", 13) { np.send(.next) }
+        VStack(alignment: .leading, spacing: 0) {
+            InkCardLabel(theme: theme, title: np.hasMedia && !np.isPlaying ? "Paused" : "Playing", symbol: "waveform")
+            Spacer(minLength: 0)
+            HStack(spacing: 11) {
+                ArtworkView(image: np.artwork, size: 42, corner: 8)
+                    .onTapGesture { openPlayer() }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(np.hasMedia ? np.title : "Nothing playing")
+                        .font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(np.artist)
+                        .font(.system(size: 12)).foregroundStyle(theme.ink2).lineLimit(1)
                 }
-                .padding(.horizontal, 4)
+                .layoutPriority(1)
+                Spacer(minLength: 0)
+                HStack(spacing: 0) {
+                    control("backward.fill", 11, quiet: true) { np.send(.previous) }
+                    control(np.isPlaying ? "pause.fill" : "play.fill", 15) { np.send(.togglePlayPause) }
+                    control("forward.fill", 11, quiet: true) { np.send(.next) }
+                }
             }
-            .frame(maxHeight: .infinity)
+            ProgressLine(theme: theme)
+                .frame(height: 2)
+                .padding(.top, 12)
         }
     }
 
@@ -432,13 +440,13 @@ struct NowPlayingCard: View {
         Shortcuts.openApp(np.bundleID)
     }
 
-    private func control(_ s: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
+    private func control(_ s: String, _ size: CGFloat, quiet: Bool = false, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: s)
                 .font(.system(size: size, weight: .regular))
-                .foregroundStyle(theme.primary)
+                .foregroundStyle(quiet ? theme.ink2 : theme.ink)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 30, height: 26)
+                .frame(width: 23, height: 26)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
@@ -461,8 +469,8 @@ struct ProgressLine: View {
             GeometryReader { g in
                 let frac = np.duration > 0 ? min(max(np.elapsed / np.duration, 0), 1) : 0
                 ZStack(alignment: .leading) {
-                    Capsule().fill(theme.tertiary.opacity(0.6))
-                    Capsule().fill(AppSettings.shared.prefs.musicColors ? Look.shared.musicPrimary : theme.primary.opacity(0.85))
+                    Capsule().fill(theme.ink.opacity(0.13))
+                    Capsule().fill(AppSettings.shared.prefs.musicColors && !theme.flat ? Look.shared.musicPrimary : theme.ink.opacity(0.92))
                         .frame(width: g.size.width * frac)
                         .animation(.easeInOut(duration: 0.8), value: Look.shared.paletteKey)
                 }
@@ -477,30 +485,22 @@ struct WeatherCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                Text(w.city.isEmpty ? L("Weather") : w.city)
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.primary).lineLimit(1)
-                Spacer(minLength: 2)
-                Image(systemName: w.symbol + ".fill")
-                    .symbolRenderingMode(theme.dark ? .multicolor : .hierarchical)
-                    .foregroundStyle(theme.secondary)
-                    .font(.system(size: 16))
-            }
+            InkCardLabel(theme: theme, title: w.city.isEmpty ? "Weather" : w.city, symbol: w.symbol, verbatim: !w.city.isEmpty)
             Spacer(minLength: 0)
             if let t = w.temperature {
-                Text("\(Int(t.rounded()))°")
-                    .font(.system(size: 36, weight: .light)).foregroundStyle(theme.primary)
-                    .contentTransition(.numericText())
-                Text(L(w.condition, in: "weather")).font(.system(size: 11)).foregroundStyle(theme.secondary).lineLimit(1)
-                if let h = w.high, let l = w.low {
-                    Text("H:\(Int(h.rounded()))°  L:\(Int(l.rounded()))°")
-                        .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.secondary)
-                }
+                InkFigure(theme: theme, value: "\(Int(t.rounded()))°", line: line)
             } else {
-                Text(L(w.status)).font(.system(size: 11)).foregroundStyle(theme.secondary)
+                Text(L(w.status)).font(.system(size: 11.5)).foregroundStyle(theme.ink2).lineLimit(3)
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    /// The sky in a word, then the day's high and low.
+    private var line: String {
+        let sky = L(w.condition, in: "weather")
+        guard let h = w.high, let l = w.low else { return sky }
+        return "\(sky) · \(Int(h.rounded()))° / \(Int(l.rounded()))°"
     }
 }
 
@@ -511,27 +511,19 @@ struct CalendarCard: View {
     var body: some View {
         let now = Date()
         VStack(alignment: .leading, spacing: 0) {
-            Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
-                .font(.system(size: 10, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.32, blue: 0.3))
-            Text(now.formatted(.dateTime.day()))
-                .font(.system(size: 32, weight: .light)).foregroundStyle(theme.primary)
+            // The date is the card's name: the menu bar has it too, but this is where the eye goes for "what is next".
+            InkCardLabel(theme: theme, title: now.formatted(.dateTime.weekday(.abbreviated).day()), symbol: "calendar", verbatim: true)
             Spacer(minLength: 0)
             if cal.accessDenied {
-                Text("Allow Calendar access in System Settings").font(.system(size: 10)).foregroundStyle(theme.secondary).lineLimit(2)
+                Text("Allow Calendar access in System Settings").font(.system(size: 11)).foregroundStyle(theme.ink2).lineLimit(3)
             } else if let t = cal.nextTitle {
-                HStack(alignment: .top, spacing: 5) {
-                    RoundedRectangle(cornerRadius: 1).fill(cal.nextColor).frame(width: 3, height: 26)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(t).font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.primary).lineLimit(1)
-                        // Counts down when the event is close; refreshed once a minute, only while the card is on screen.
-                        TimelineView(.everyMinute) { line in
-                            let left = cal.nextStart.flatMap { EventCountdown.text(to: $0, now: line.date) }
-                            Text([cal.nextTime, left].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 10)).foregroundStyle(theme.secondary).lineLimit(1)
-                        }
-                    }
+                // Counts down when the event is close; refreshed once a minute, only while the card is on screen.
+                TimelineView(.everyMinute) { line in
+                    let left = cal.nextStart.flatMap { EventCountdown.text(to: $0, now: line.date) }
+                    InkFigure(theme: theme, value: cal.nextTime ?? "", line: [t, left].compactMap { $0 }.joined(separator: " · "))
                 }
             } else {
-                Text("No more events").font(.system(size: 11)).foregroundStyle(theme.secondary)
+                InkFigure(theme: theme, value: now.formatted(.dateTime.day()), line: L("No more events"))
             }
         }
         .contentShape(Rectangle())
@@ -546,51 +538,35 @@ struct TimerCard: View {
     private var sessions: Bool { AppSettings.shared.prefs.extras.pomodoro } // MARK: feat/extras
 
     var body: some View {
-        VStack(spacing: 4) {
-            if match || sessions {
-                Text(L(timer.phaseLabel).uppercased()).font(.system(size: 9, weight: .heavy)).foregroundStyle(timer.resting ? .orange : theme.accent)
-            }
-            ZStack {
-                Circle().stroke(theme.tertiary.opacity(0.5), lineWidth: 3)
-                Circle().trim(from: 0, to: timer.progress)
-                    .stroke(timer.resting ? Color.orange : theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 1), value: timer.progress)
-                Text(timer.label)
-                    .font(.system(size: 14, weight: .medium).monospacedDigit())
-                    .foregroundStyle(theme.primary)
-                    .contentTransition(.numericText(countsDown: true))
-            }
-            .frame(width: match || sessions ? 54 : 66, height: match || sessions ? 54 : 66)
-            HStack(spacing: 8) {
-                Button { withAnimation { timer.toggle() } } label: {
-                    Image(systemName: timer.running ? "pause.fill" : "play.fill")
-                        .font(.system(size: 11)).foregroundStyle(theme.onAccent)
-                        .frame(width: 26, height: 20)
-                        .background(Capsule().fill(theme.accent))
-                }.buttonStyle(PressScaleStyle()).help(timer.running ? "Pause" : "Start focus timer")
-                Button { withAnimation { timer.reset() } } label: {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.primary)
-                        .frame(width: 24, height: 20)
-                        .background(Capsule().fill(theme.card))
-                }.buttonStyle(PressScaleStyle()).help(match ? "Stop (an early stop counts as a Distraction)" : "Reset")
-                if match {
-                    Button { FocusMatch.shared.distraction() } label: {
-                        Image(systemName: "exclamationmark.bubble")
-                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.primary)
-                            .frame(width: 24, height: 20)
-                            .background(Capsule().fill(theme.card))
-                    }.buttonStyle(PressScaleStyle()).help("Log a Distraction")
+        VStack(alignment: .leading, spacing: 0) {
+            // The controls sit where the other cards have their sign; the white one starts and pauses.
+            InkCardLabel(theme: theme, title: match || sessions ? timer.phaseLabel : "Focus") {
+                HStack(spacing: 4) {
+                    if match { InkMini(theme: theme, symbol: "exclamationmark.bubble", help: "Log a Distraction") { FocusMatch.shared.distraction() } }
+                    InkMini(theme: theme, symbol: "arrow.counterclockwise", help: match ? "Stop (an early stop counts as a Distraction)" : "Reset") { withAnimation { timer.reset() } }
+                    InkMini(theme: theme, symbol: timer.running ? "pause.fill" : "play.fill", help: timer.running ? "Pause" : "Start focus timer", filled: true) { withAnimation { timer.toggle() } }
                 }
             }
+            Spacer(minLength: 0)
+            Text(timer.label)
+                .font(.system(size: 27).monospacedDigit()).tracking(-0.8).foregroundStyle(theme.ink)
+                .contentTransition(.numericText(countsDown: true))
             if match {
                 Text("\(FocusMatch.shared.today.focus)–\(FocusMatch.shared.today.distractions)")
-                    .font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundStyle(theme.secondary)
+                    .font(.system(size: 11.5).monospacedDigit()).foregroundStyle(theme.ink2)
                     .help(FocusMatch.shared.scoreLine)
             }
+            // How far along it is, as the line under the number.
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.ink.opacity(0.13))
+                    Capsule().fill(theme.ink.opacity(timer.resting ? 0.5 : 0.92)).frame(width: g.size.width * timer.progress)
+                        .animation(.linear(duration: 1), value: timer.progress)
+                }
+            }
+            .frame(height: 2)
+            .padding(.top, 8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -602,20 +578,117 @@ struct BottomRow: View {
     private let settings = AppSettings.shared
 
     var body: some View {
-        HStack(spacing: 10) {
-            if model.editing {
-                EditTray(theme: theme)
-            } else {
-                let compact = NowPlaying.shared.hasMedia && settings.prefs.lyrics && !Lyrics.shared.lines.isEmpty
-                LyricsLine(theme: theme)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 6) {
-                    ForEach(settings.prefs.shortcuts) { s in
-                        Chip(kind: s, theme: theme, editing: false, compact: compact)
+        VStack(spacing: 0) {
+            InkHair(theme: theme)
+            HStack(spacing: 10) {
+                if model.editing {
+                    EditTray(theme: theme)
+                } else {
+                    let lyrics = NowPlaying.shared.hasMedia && settings.prefs.lyrics && !Lyrics.shared.lines.isEmpty
+                    // The shortcuts as words; as their signs when the words do not fit, or the lyrics need the room.
+                    ViewThatFits(in: .horizontal) {
+                        if !lyrics { shortcuts(compact: false) }
+                        shortcuts(compact: true)
+                    }
+                    .frame(maxWidth: lyrics ? nil : .infinity, alignment: .leading)
+                    if lyrics {
+                        LyricsLine(theme: theme).frame(maxWidth: .infinity, alignment: .trailing)
+                    } else if settings.prefs.paletteHotkey {
+                        SearchHint(theme: theme)
+                    } else {
+                        LyricsLine(theme: theme).fixedSize()
                     }
                 }
-                .fixedSize()
             }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private func shortcuts(compact: Bool) -> some View {
+        HStack(spacing: compact ? 14 : 18) {
+            ForEach(settings.prefs.shortcuts) { ShortcutWord(kind: $0, theme: theme, compact: compact) }
+        }
+        .fixedSize()
+    }
+}
+
+/// One shortcut on Home's bottom line: a word, grey until the pointer is on it.
+struct ShortcutWord: View {
+    let kind: ShortcutKind
+    let theme: Theme
+    var compact = false
+    @State private var hover = false
+
+    var body: some View {
+        Button { Shortcuts.run(kind) } label: {
+            Group {
+                if compact { Image(systemName: kind.symbol).font(.system(size: 12)) }
+                else { Text(L(kind.title)).font(.system(size: 12, weight: .medium)) }
+            }
+            .foregroundStyle(hover ? theme.ink : theme.ink2)
+            .frame(height: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .onHover { hover = $0 }
+        .help(L(kind.title))
+        .accessibilityLabel(L(kind.title))
+    }
+}
+
+/// The way to everything else: the command palette, with the keys that open it from anywhere.
+struct SearchHint: View {
+    let theme: Theme
+    @State private var hover = false
+
+    var body: some View {
+        Button { CommandPaletteController.shared.toggle() } label: {
+            HStack(spacing: 6) {
+                Text("Search").font(.system(size: 12, weight: .medium)).foregroundStyle(hover ? theme.ink : theme.ink2)
+                KeyCap(theme: theme, text: "⌃⌥K")
+            }
+            .frame(height: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .fixedSize()
+        .help("Search everything Boro can do (⌃⌥K)")
+    }
+}
+
+/// Shown on Home while a task waits for you: what it is, and one button to the answer.
+struct HomeNeeds: View {
+    let theme: Theme
+    static let height: CGFloat = 38
+    static let gap: CGFloat = 8
+
+    @MainActor static var task: BoroTask? { TaskCenter.shared.tasks.first { TaskCenter.shared.needsAnswer($0.id) } }
+    @MainActor static var showing: Bool { !BoroModel.shared.editing && task != nil }
+
+    var body: some View {
+        if let t = Self.task {
+            // An approval that is being held back (the small amber dot) is shown in full before it is answered.
+            let held = BoroModel.shared.permissions.contains { $0.taskID == t.id }
+            HStack(spacing: 10) {
+                Image(systemName: "hand.raised").font(.system(size: 12)).foregroundStyle(theme.ink)
+                Text(verbatim: t.title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1).layoutPriority(1)
+                if let q = t.question, !held {
+                    Text(verbatim: q).font(.system(size: 12)).foregroundStyle(theme.ink2).lineLimit(1)
+                } else {
+                    Text("Waiting for your answer").font(.system(size: 12)).foregroundStyle(theme.ink2).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                InkButton(theme: theme, title: held ? "Review" : "Answer", height: 24) {
+                    let m = BoroModel.shared
+                    withAnimation(BoroModel.openSpring) {
+                        if held { m.revealPermissions = true } else { m.editing = false; m.page = .tasks }
+                    }
+                    if !held { TaskCenter.shared.markSeen(); TaskCenter.shared.focusTick += 1 }
+                }
+            }
+            .padding(.leading, 14).padding(.trailing, 7).frame(height: Self.height)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.fill))
         }
     }
 }
@@ -758,8 +831,8 @@ struct LyricsLine: View {
                 let next = idx.map { $0 + 1 < lyrics.lines.count ? lyrics.lines[$0 + 1].text : "" } ?? lyrics.lines.first?.text ?? ""
                 VStack(alignment: .leading, spacing: 1) {
                     Text(current)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppSettings.shared.prefs.musicColors ? Look.shared.musicPrimary : theme.primary)
+                        .font(.system(size: 13, weight: theme.flat ? .medium : .bold))
+                        .foregroundStyle(AppSettings.shared.prefs.musicColors && !theme.flat ? Look.shared.musicPrimary : theme.primary)
                         .lineLimit(1)
                     Text(next)
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.secondary)

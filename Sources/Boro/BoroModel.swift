@@ -124,7 +124,9 @@ final class BoroModel {
                 // MARK: wip/character: the character's column is added to Home, not taken from the cards.
                 let base = homeCardCount >= 5 ? BoroMetrics.expandedWide : BoroMetrics.expanded
                 let column = CharacterEngine.shared.showing ? BoroMetrics.characterColumn : 0
-                return BoroGeometry.expanded(CGSize(width: base.width + column, height: base.height))
+                // feat/ink: and it grows by the strip that says a task is waiting for you.
+                let needs = HomeNeeds.showing ? HomeNeeds.height + HomeNeeds.gap : 0
+                return BoroGeometry.expanded(CGSize(width: base.width + column, height: base.height + needs))
             }
             return BoroGeometry.expanded(BoroMetrics.expanded)
         }

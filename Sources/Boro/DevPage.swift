@@ -34,7 +34,7 @@ struct DevPage: View {
                         .background {
                             if selected {
                                 Capsule().fill(theme.accent.opacity(theme.dark ? 0.26 : 0.16))
-                                    .overlay(Capsule().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.5))
+                                    .overlay(Capsule().strokeBorder(theme.flat ? Color.clear : theme.accent.opacity(0.45), lineWidth: 0.5))
                                     .matchedGeometryEffect(id: "devtab", in: ns)
                             }
                         }

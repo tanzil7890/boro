@@ -17,8 +17,9 @@ struct Theme {
     }
     var pill: Color { skin.pill ?? (dark ? .black : Color(white: 0.97)) }
     var tint: Color { dark ? Color.black.opacity(0.52) : Color.white.opacity(0.55) }
-    var card: Color { dark ? Color.white.opacity(0.085) : Color.black.opacity(0.05) }
-    var cardStroke: Color { dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06) }
+    // feat/ink: on the flat pane a card is one quiet fill with no outline, on every page.
+    var card: Color { skin == .classic ? (dark ? Color.white.opacity(0.06) : Color.black.opacity(0.045)) : (dark ? Color.white.opacity(0.085) : Color.black.opacity(0.05)) }
+    var cardStroke: Color { skin == .classic ? Color.clear : (dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06)) }
     var primary: Color { dark ? .white : Color(white: 0.08) }
     var secondary: Color { dark ? Color.white.opacity(0.55) : Color.black.opacity(0.5) }
     var tertiary: Color { dark ? Color.white.opacity(0.3) : Color.black.opacity(0.28) }
@@ -27,9 +28,21 @@ struct Theme {
     /// Opaque fallback when Reduce Transparency is enabled.
     var matte: [Color] { skin.matte ?? (dark ? [Color(white: 0.115), Color(white: 0.07), Color(white: 0.05)] : [Color(white: 0.995), Color(white: 0.955), Color(white: 0.915)]) }
     /// How much of the boro colour covers the blur while the boro is open.
-    var openFill: Double { skin == .classic ? (dark ? 0.38 : 0.42) : 0.66 }
+    /// feat/ink: the classic skin is one flat colour, so nothing behind the boro shows through.
+    var openFill: Double { skin == .classic ? 1 : 0.66 }
 
-    @MainActor static var current: Theme { Theme(dark: AppSettings.shared.prefs.theme == .darkMatte, accentNS: Look.shared.accentNS, skin: BoroSkin.active(AppSettings.shared.prefs)) }
+    @MainActor static var current: Theme {
+        let p = AppSettings.shared.prefs
+        let dark = p.theme == .darkMatte
+        let skin = BoroSkin.active(p)
+        // feat/ink: on the flat pane (the classic skin) the accent is the ink itself, white on Dark Matte
+        // and near black on White Matte, so every page is black, white and grey: the picked tab, the
+        // main button, the timer's ring. The accent colour still colours the glow and the other skins.
+        // On a match day the matchday theme keeps the team's colour.
+        let matchday = p.footballMode && p.matchdayTheme && FootballService.shared.isMatchday && FootballService.shared.team != nil
+        let accent = skin == .classic && !matchday ? (dark ? NSColor(white: 1, alpha: 1) : NSColor(white: 0.08, alpha: 1)) : Look.shared.accentNS
+        return Theme(dark: dark, accentNS: accent, skin: skin)
+    }
 }
 
 struct VisualEffectBlur: NSViewRepresentable {
@@ -151,8 +164,8 @@ struct BoroRootView: View {
                 }
                 Rectangle().fill(theme.pill)
                     .opacity(open ? (Accessibility.shared.reduceTransparency ? 0 : theme.openFill) : BoroGeometry.closedOpacity)
-                if open {
-                    // Soft colour wash from the music (or accent when nothing plays).
+                if open && !theme.flat {
+                    // Soft colour wash from the music (or accent when nothing plays). Not on the flat pane (feat/ink).
                     ZStack {
                         RadialGradient(colors: [Color(nsColor: palette[0]).opacity(theme.dark ? 0.20 : 0.16), .clear],
                                        center: .topLeading, startRadius: 0, endRadius: 380)
@@ -163,7 +176,7 @@ struct BoroRootView: View {
                     .allowsHitTesting(false)
                     .transition(.opacity)
                 }
-                if open && polish {
+                if open && polish && !theme.flat {
                     // Thin glassy top-edge highlight (1 px inside the clip).
                     shape.stroke(LinearGradient(colors: [Color.white.opacity(theme.dark ? 0.22 : 0.9), .clear],
                                                 startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4)), lineWidth: 2)
@@ -213,6 +226,7 @@ struct BoroRootView: View {
                 }
             case .expanded:
                 ExpandedContent(theme: theme)
+                    .tint(theme.accent) // feat/ink
                     .frame(width: model.size.width, height: model.size.height)
                     // MARK: wip/cinema-h: on close the content goes out on its own fast curve
                     // (0.06 s), not the outline's spring, so full-size cards are never drawn

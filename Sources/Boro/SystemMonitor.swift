@@ -200,12 +200,12 @@ struct MonitorView: View {
             HStack(spacing: 8) {
                 tile("CPU", String(format: "%.0f%%", mon.cpu * 100), sub: "all cores", history: mon.cpuHistory, max: 1, tint: theme.accent)
                 tile("Memory", String(format: "%.1f GB", mon.memoryUsedGB), sub: String(format: "of %.0f GB", mon.memoryTotalGB),
-                     history: mon.memHistory, max: 1, tint: .purple)
+                     history: mon.memHistory, max: 1, tint: theme.flat ? theme.ink : .purple)
                 tile("Network", "↓ " + rate(mon.netDown), sub: "↑ " + rate(mon.netUp),
-                     history: mon.downHistory, max: Swift.max(mon.downHistory.max() ?? 1, 50_000), tint: .green)
+                     history: mon.downHistory, max: Swift.max(mon.downHistory.max() ?? 1, 50_000), tint: theme.flat ? theme.ink : .green)
             }
             HStack(spacing: 8) {
-                tile("Disk free", String(format: "%.0f GB", mon.diskFreeGB), sub: String(format: "of %.0f GB", mon.diskTotalGB), history: [], max: 1, tint: .orange,
+                tile("Disk free", String(format: "%.0f GB", mon.diskFreeGB), sub: String(format: "of %.0f GB", mon.diskTotalGB), history: [], max: 1, tint: theme.flat ? theme.ink : .orange,
                      bar: mon.diskTotalGB > 0 ? 1 - mon.diskFreeGB / mon.diskTotalGB : nil)
                     .frame(height: 82)
                 batteryTile.frame(height: 82)
@@ -241,7 +241,8 @@ struct MonitorView: View {
     }
 
     private func title(_ s: String) -> some View {
-        Text(L(s).uppercased()).font(.system(size: 9.5, weight: .bold)).foregroundStyle(theme.tertiary)
+        // feat/ink: a card's name is small and grey, not capitals, as on Home.
+        Text(theme.flat ? L(s) : L(s).uppercased()).font(.system(size: theme.flat ? 11 : 9.5, weight: theme.flat ? .medium : .bold)).foregroundStyle(theme.flat ? theme.ink2 : theme.tertiary)
     }
 
     private func tile(_ name: String, _ value: String, sub: String, history: [Double], max: Double, tint: Color, bar: Double? = nil) -> some View {

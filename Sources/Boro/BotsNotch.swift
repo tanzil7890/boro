@@ -154,9 +154,9 @@ struct BotsButton: View {
         } label: {
             Image(systemName: "bubble.left.and.bubble.right")
                 .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(hover ? theme.primary : theme.secondary)
+                .foregroundStyle(hover ? theme.ink : theme.ink2)
                 .frame(width: 28, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.card.opacity(hover ? 1 : 0)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hover ? theme.fill : Color.clear))
                 .overlay(alignment: .topTrailing) {
                     if let dot { Circle().fill(dot).frame(width: 6, height: 6).offset(x: -3, y: 3) }
                 }
@@ -212,9 +212,9 @@ struct BotsStrip: View {
                     Text("Bots")
                     Image(systemName: "arrow.up.forward").font(.system(size: 8, weight: .bold))
                 }
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.secondary)
+                .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.ink2)
                 .padding(.horizontal, 8).frame(height: 24)
-                .background(Capsule().fill(theme.card))
+                .background(Capsule().fill(theme.fill))
                 .contentShape(Capsule())
             }
             .buttonStyle(PressScaleStyle())
@@ -234,10 +234,9 @@ struct BotsStrip: View {
         Button(action: action) {
             HStack(spacing: 4) { label() }
                 .font(.system(size: 11, weight: .medium)).lineLimit(1)
-                .foregroundStyle(selected || accent ? theme.primary : theme.secondary)
+                .foregroundStyle(selected || accent ? theme.ink : theme.ink2)
                 .padding(.leading, 6).padding(.trailing, 9).frame(height: 24)
-                .background(Capsule().fill(selected ? theme.accent.opacity(theme.dark ? 0.26 : 0.16) : theme.card))
-                .overlay(Capsule().strokeBorder(selected || accent ? theme.accent.opacity(selected ? 0.7 : 0.45) : Color.clear, lineWidth: 1))
+                .background(Capsule().fill(selected ? theme.ink.opacity(theme.dark ? 0.18 : 0.1) : theme.fill))
                 .contentShape(Capsule())
         }
         .buttonStyle(PressScaleStyle())

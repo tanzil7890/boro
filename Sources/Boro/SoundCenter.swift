@@ -362,7 +362,7 @@ struct DeviceColumn: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
                 Image(systemName: symbol).font(.system(size: 9, weight: .semibold))
-                Text(L(title).uppercased()).font(.system(size: 9.5, weight: .bold))
+                Text(theme.flat ? L(title) : L(title).uppercased()).font(.system(size: theme.flat ? 11 : 9.5, weight: theme.flat ? .medium : .bold))
             }
             .foregroundStyle(theme.tertiary)
             .padding(.horizontal, 8)

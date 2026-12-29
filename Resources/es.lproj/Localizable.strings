@@ -792,3 +792,11 @@
 "Tools in Apps" = "Herramientas en Apps";
 "A hidden tool waits under More apps, and stays reachable from the command palette." = "Una herramienta oculta espera en «Más apps» y sigue en la paleta de comandos.";
 "Daily scoreboard (Today, in Apps)" = "Marcador diario (Hoy, en Apps)";
+
+/* feat/ink: the flat open boro */
+"Playing" = "Reproduciendo";
+"Review" = "Revisar";
+"Answer" = "Responder";
+"To the Trash?" = "¿A la papelera?";
+"Hand it to Boro as a task" = "Dárselo a Boro como tarea";
+"Search everything Boro can do (⌃⌥K)" = "Buscar todo lo que Boro puede hacer (⌃⌥K)";

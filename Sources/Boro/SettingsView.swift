@@ -190,7 +190,7 @@ struct SettingsView: View {
                         Text("Circle").tag(true)
                     }
                     .pickerStyle(.segmented)
-                    Text("Accent colours the timer, play button, selected tab, chips and badges; the glow uses it when Glow colours is Accent. While a track with artwork plays, Colours from the music take over the wash, bars, progress and lyrics. On your team's match days the matchday theme uses the team colour.")
+                    Text("With the Classic skin the open boro is black, white and grey, so the accent colours the glow (when Glow colours is Accent) and the small signs on the closed boro. With the other skins it also colours the timer, play button, selected tab, chips and badges. While a track with artwork plays, Colours from the music take over the bars and the glow. On your team's match days the matchday theme uses the team colour.")
                         .font(.caption).foregroundStyle(.secondary)
                     Toggle("Glass & motion polish", isOn: $settings.prefs.polish)
                     Toggle("Trackpad haptics", isOn: $settings.prefs.haptics)

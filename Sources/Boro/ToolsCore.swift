@@ -178,7 +178,7 @@ struct ToolField: View {
         .padding(.horizontal, 10).frame(height: 28)
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.card))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .strokeBorder((focus?.wrappedValue ?? false) ? theme.accent.opacity(0.8) : .clear, lineWidth: 1.2))
+            .strokeBorder((focus?.wrappedValue ?? false) && !theme.flat ? theme.accent.opacity(0.8) : .clear, lineWidth: 1.2))
     }
 
     @ViewBuilder private var field: some View {
@@ -207,8 +207,8 @@ struct ToolPill: View {
             }
             .foregroundStyle(prominent ? theme.onAccent : (selected ? theme.primary : theme.primary.opacity(0.85)))
             .padding(.horizontal, 10).frame(height: 24)
-            .background(Capsule().fill(prominent ? theme.accent : (selected ? theme.accent.opacity(theme.dark ? 0.26 : 0.16) : theme.card.opacity(hover ? 1.8 : 1))))
-            .overlay(Capsule().strokeBorder(selected ? theme.accent.opacity(0.5) : theme.cardStroke, lineWidth: 0.5))
+            .background(Capsule().fill(prominent ? theme.accent : (selected ? theme.accent.opacity(theme.flat ? (theme.dark ? 0.18 : 0.1) : (theme.dark ? 0.26 : 0.16)) : theme.card.opacity(hover ? 1.8 : 1))))
+            .overlay(Capsule().strokeBorder(selected && !theme.flat ? theme.accent.opacity(0.5) : theme.cardStroke, lineWidth: 0.5))
         }
         .buttonStyle(PressScaleStyle())
         .onHover { hover = $0 }
@@ -290,7 +290,7 @@ struct ToolsTabBar: View {
                     .background {
                         if selected {
                             Capsule().fill(theme.accent.opacity(theme.dark ? 0.26 : 0.16))
-                                .overlay(Capsule().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.5))
+                                .overlay(Capsule().strokeBorder(theme.flat ? Color.clear : theme.accent.opacity(0.45), lineWidth: 0.5))
                                 .matchedGeometryEffect(id: "toolstab", in: ns)
                         }
                     }

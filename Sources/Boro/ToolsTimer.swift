@@ -301,7 +301,8 @@ struct TimerExtrasView: View {
     }
 
     private func heading(_ t: String) -> some View {
-        Text(L(t)).font(.system(size: 9, weight: .heavy)).foregroundStyle(theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        // feat/ink: a card's name is small and grey, not capitals, as on Home.
+        Text(theme.flat ? L(t).localizedCapitalized : L(t)).font(.system(size: theme.flat ? 11 : 9, weight: theme.flat ? .medium : .heavy)).foregroundStyle(theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func small(_ symbol: String, _ action: @escaping () -> Void) -> some View {

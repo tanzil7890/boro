@@ -256,9 +256,7 @@ struct ClipNumberBadge: View {
     let theme: Theme
     var body: some View {
         if let n = ClipQuickPaste.shared.number(for: item) {
-            Text("\(n)").font(.system(size: 9.5, weight: .bold).monospacedDigit()).foregroundStyle(theme.secondary)
-                .frame(width: 16, height: 16)
-                .background(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(theme.tertiary, lineWidth: 0.7))
+            KeyCap(theme: theme, text: "\(n)")
                 .help("Press \(n) to paste")
         }
     }
@@ -277,8 +275,8 @@ struct ClipExtrasActions: View {
     }
     private func button(_ symbol: String, _ help: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(theme.secondary)
-                .frame(width: 22, height: 22).background(Circle().fill(theme.card))
+            Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(theme.ink2)
+                .frame(width: 26, height: 26).background(Circle().fill(theme.select))
         }
         .buttonStyle(.plain)
         .help(help)

@@ -18,7 +18,7 @@ struct TasksButton: View {
 
     private var dot: Color? {
         if center.anyNeedsAnswer { return .orange }
-        if center.liveCount > 0 { return theme.accent }
+        if center.liveCount > 0 { return theme.ink }
         if center.unreadCount > 0 { return .green }
         return nil
     }
@@ -34,9 +34,9 @@ struct TasksButton: View {
         } label: {
             Image(systemName: "sparkles")
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(active ? theme.accent : (hover ? theme.primary : theme.secondary))
+                .foregroundStyle(active || hover ? theme.ink : theme.ink2)
                 .frame(width: 28, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.card.opacity(hover || active ? 1 : 0)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(active ? theme.select : (hover ? theme.fill : Color.clear)))
                 .overlay(alignment: .topTrailing) {
                     if let dot { Circle().fill(dot).frame(width: 6, height: 6).offset(x: -3, y: 3) }
                 }
@@ -54,40 +54,58 @@ struct TasksButton: View {
 struct TasksPage: View {
     let theme: Theme
     private let center = TaskCenter.shared
-    /// Cards whose open or closed state you changed by hand.
-    @State private var flipped: Set<UUID> = []
+    /// The task you clicked in the list. Until then the card shows the one that most needs a look.
+    @State private var picked: UUID?
     @State private var targeted = false
     @State private var confirmClear = false
 
+    /// The task in the card: the one you picked; else one that waits for you, one that is working, the first in the list.
+    private var current: BoroTask? {
+        let all = center.tasks
+        if let id = picked, let t = all.first(where: { $0.id == id }) { return t }
+        return all.first { center.needsAnswer($0.id) } ?? all.first(where: \.live) ?? all.first
+    }
+
+    // feat/ink: two sides. The tasks are a short list on the left, the picked one is in the card with
+    // its plan, what it asks and what it handed back; the field to hand over the next task is always
+    // open under them, with who does it beside it.
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            BotsStrip(theme: theme) // MARK: feat/bots - who does it, and the way into the Bots window
-            TaskComposer(theme: theme)
             if center.tasks.isEmpty {
-                empty
+                InkCard(theme: theme) { empty }
             } else {
-                header
-                ScrollView(.vertical) {
-                    LazyVStack(spacing: 6) {
-                        ForEach(center.tasks) { t in
-                            TaskCardView(task: t, theme: theme, open: isOpen(t)) {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                    if flipped.contains(t.id) { flipped.remove(t.id) } else { flipped.insert(t.id) }
-                                }
+                let now = current
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        header.padding(.horizontal, 9)
+                        ScrollView(.vertical) {
+                            LazyVStack(spacing: 2) {
+                                ForEach(center.tasks) { t in TaskLine(task: t, theme: theme, selected: t.id == now?.id) { picked = t.id } }
                             }
                         }
+                        .scrollIndicators(.never)
                     }
-                    .padding(.bottom, 2)
+                    .frame(width: 208)
+                    InkCard(theme: theme, pad: 12) {
+                        if let t = now {
+                            ScrollView(.vertical) {
+                                TaskCardView(task: t, theme: theme, open: true, plain: true) {}
+                                    .id(t.id)
+                            }
+                            .scrollIndicators(.never)
+                        }
+                    }
                 }
-                .scrollIndicators(.never)
             }
+            BotsStrip(theme: theme) // MARK: feat/bots - who does it, and the way into the Bots window
+            TaskComposer(theme: theme)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.bottom, 14)
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(theme.accent.opacity(0.85), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                    .strokeBorder(theme.ink.opacity(0.85), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                     .allowsHitTesting(false)
             }
         }
@@ -101,27 +119,20 @@ struct TasksPage: View {
         .onAppear { center.markSeen() }
     }
 
-    /// Working tasks and the latest finished one are open; older finished ones are a single line until you click them.
-    private func isOpen(_ t: BoroTask) -> Bool {
-        let latest = center.tasks.filter { !$0.live }.max { ($0.ended ?? $0.created) < ($1.ended ?? $1.created) }
-        let byDefault = t.live || t.id == latest?.id
-        return flipped.contains(t.id) ? !byDefault : byDefault
-    }
-
     private var header: some View {
         HStack(spacing: 8) {
             let live = center.liveCount
             Text(live > 0 ? "\(live) working" : "\(center.tasks.count) task\(center.tasks.count == 1 ? "" : "s")")
-                .font(.system(size: 11)).foregroundStyle(theme.tertiary)
-            Spacer()
+                .font(.system(size: 11)).foregroundStyle(theme.ink3).lineLimit(1)
+            Spacer(minLength: 4)
             if center.tasks.contains(where: { !$0.live }) {
                 Button {
                     if confirmClear { center.clearFinished(); confirmClear = false }
                     else { confirmClear = true; Task { try? await Task.sleep(for: .seconds(3)); confirmClear = false } }
                 } label: {
-                    Text(confirmClear ? "Move finished tasks to the Trash?" : "Clear finished")
+                    Text(confirmClear ? "To the Trash?" : "Clear finished")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(confirmClear ? Color.red : theme.secondary)
+                        .foregroundStyle(confirmClear ? Color.red : theme.ink2).lineLimit(1)
                 }
                 .buttonStyle(.plain)
                 .help("Takes finished tasks off the list. Their folders go to the Trash.")
@@ -149,6 +160,39 @@ struct TasksPage: View {
     }
 }
 
+/// One task in the list on the left: a sign for how it stands, its name, and a dot if it waits for you.
+struct TaskLine: View {
+    let task: BoroTask
+    let theme: Theme
+    let selected: Bool
+    let pick: () -> Void
+    private let center = TaskCenter.shared
+
+    var body: some View {
+        let waiting = center.needsAnswer(task.id)
+        let sign: String = {
+            if waiting { return "hand.raised.fill" }
+            switch task.state {
+            case .preparing, .running: return "circle.dotted"
+            case .done: return "checkmark"
+            case .failed: return "exclamationmark.triangle"
+            case .stopped: return "stop.circle"
+            }
+        }()
+        InkSideRow(theme: theme, title: task.title, symbol: sign, selected: selected, height: 32, verbatim: true,
+                   dim: !task.live, pulse: task.live && !waiting, action: pick) {
+            if waiting {
+                Circle().fill(Color.orange).frame(width: 6, height: 6).accessibilityLabel("Waiting for your answer")
+            } else if task.live, !task.steps.isEmpty {
+                InkCount(theme: theme, text: "\(task.steps.filter { $0.status == .done }.count)/\(task.steps.count)")
+            } else if task.unread {
+                Circle().fill(theme.ink).frame(width: 5, height: 5)
+            }
+        }
+        .help(task.prompt)
+    }
+}
+
 // MARK: - Composer
 
 struct TaskComposer: View {
@@ -159,7 +203,7 @@ struct TaskComposer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 8) {
-                Image(systemName: "sparkles").font(.system(size: 13)).foregroundStyle(theme.accent)
+                Image(systemName: "sparkles").font(.system(size: 13)).foregroundStyle(theme.ink2)
                 TextField(BotTasks.target.map { "What should \($0.name) do?" } ?? L("What should Boro do?"), text: $center.draft, axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.plain)
@@ -170,7 +214,7 @@ struct TaskComposer: View {
                 attachMenu
                 Button { center.submit() } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 20))
-                        .foregroundStyle(center.canSend ? theme.accent : theme.tertiary)
+                        .foregroundStyle(center.canSend ? theme.ink : theme.ink3)
                 }
                 .buttonStyle(PressScaleStyle())
                 .disabled(!center.canSend)
@@ -178,8 +222,7 @@ struct TaskComposer: View {
                 .accessibilityLabel("Hand it over")
             }
             .padding(.leading, 12).padding(.trailing, 8).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(focused ? theme.accent.opacity(0.5) : theme.cardStroke, lineWidth: focused ? 1 : 0.5))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.fill))
 
             if !center.attachments.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -196,8 +239,7 @@ struct TaskComposer: View {
                             }
                             .foregroundStyle(theme.primary)
                             .padding(.leading, 8).padding(.trailing, 6).frame(height: 22)
-                            .background(Capsule().fill(theme.accent.opacity(theme.dark ? 0.22 : 0.14)))
-                            .overlay(Capsule().strokeBorder(theme.accent.opacity(0.4), lineWidth: 0.5))
+                            .background(Capsule().fill(theme.select))
                         }
                     }
                 }
@@ -244,6 +286,8 @@ struct TaskCardView: View {
     let task: BoroTask
     let theme: Theme
     let open: Bool
+    /// feat/ink: shown in the card on the right of the Tasks page: no card of its own, a larger name, every button showing.
+    var plain = false
     let toggle: () -> Void
     private let center = TaskCenter.shared
     @State private var hover = false
@@ -256,10 +300,10 @@ struct TaskCardView: View {
     private var glyph: (symbol: String, color: Color, pulse: Bool) {
         if waiting { return ("hand.raised.fill", .orange, false) }
         switch task.state {
-        case .preparing, .running: return ("sparkle", theme.accent, true)
-        case .done: return ("checkmark.circle.fill", .green, false)
-        case .failed: return ("exclamationmark.triangle.fill", .orange, false)
-        case .stopped: return ("stop.circle", theme.secondary, false)
+        case .preparing, .running: return ("sparkle", theme.ink, true)
+        case .done: return ("checkmark.circle.fill", theme.ink2, false)
+        case .failed: return ("exclamationmark.triangle.fill", theme.ink2, false)
+        case .stopped: return ("stop.circle", theme.ink2, false)
         }
     }
 
@@ -270,15 +314,13 @@ struct TaskCardView: View {
                 Group {
                     if task.live { working } else { finished }
                 }
-                .padding(.leading, 24)
+                .padding(.leading, plain ? 0 : 24)
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 8)
+        .padding(.horizontal, plain ? 2 : 10).padding(.vertical, plain ? 2 : 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.card.opacity(hover ? 1.35 : 1)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(waiting ? Color.orange.opacity(0.7) : (task.unread ? Color.green.opacity(0.5) : theme.cardStroke), lineWidth: waiting || task.unread ? 1 : 0.5))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(plain ? Color.clear : theme.fill.opacity(hover ? 1.35 : 1)))
         .onHover { hover = $0 }
     }
 
@@ -289,7 +331,7 @@ struct TaskCardView: View {
                 .symbolEffect(.pulse, options: .repeating, isActive: g.pulse)
                 .frame(width: 16)
             Button(action: toggle) {
-                Text(verbatim: task.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.primary).lineLimit(1)
+                Text(verbatim: task.title).font(.system(size: plain ? 15 : 13, weight: plain ? .medium : .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -317,9 +359,9 @@ struct TaskCardView: View {
                 } else {
                     mini("arrow.clockwise", "Try again from where it stopped") { center.retry(task.id) }
                 }
-                if hover { mini("xmark", "Remove (its folder goes to the Trash)") { center.remove(task.id) } }
+                if hover || plain { mini("xmark", "Remove (its folder goes to the Trash)") { center.remove(task.id) } }
             }
-            if task.bot != nil, hover { mini("arrow.up.forward.app", "Open this bot's chat in the Bots window") { BotTasks.openChat(task) } } // MARK: feat/bots
+            if task.bot != nil, hover || plain { mini("arrow.up.forward.app", "Open this bot's chat in the Bots window") { BotTasks.openChat(task) } } // MARK: feat/bots
         }
         .frame(height: 20)
     }
@@ -328,7 +370,7 @@ struct TaskCardView: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 9, weight: .bold)).foregroundStyle(theme.primary)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(theme.card.opacity(1.8)))
+                .background(Circle().fill(theme.select))
         }
         .buttonStyle(PressScaleStyle())
         .help(help)
@@ -343,7 +385,7 @@ struct TaskCardView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: s.status == .done ? "checkmark" : (s.status == .active ? "circle.fill" : "circle"))
                         .font(.system(size: s.status == .done ? 8 : 6, weight: .bold))
-                        .foregroundStyle(s.status == .done ? Color.green : (s.status == .active ? theme.accent : theme.tertiary))
+                        .foregroundStyle(s.status == .done ? theme.ink2 : (s.status == .active ? theme.ink : theme.ink3))
                         .frame(width: 10)
                     Text(verbatim: s.status == .active && !s.doing.isEmpty ? s.doing : s.text)
                         .font(.system(size: 11.5, weight: s.status == .active ? .medium : .regular))
@@ -413,13 +455,13 @@ struct TaskCardView: View {
                 .onSubmit(sendReply)
             Button(action: sendReply) {
                 Image(systemName: "arrow.up.circle.fill").font(.system(size: 16))
-                    .foregroundStyle(replyText.trimmingCharacters(in: .whitespaces).isEmpty ? theme.tertiary : theme.accent)
+                    .foregroundStyle(replyText.trimmingCharacters(in: .whitespaces).isEmpty ? theme.ink3 : theme.ink)
             }
             .buttonStyle(PressScaleStyle())
             .accessibilityLabel("Send reply")
         }
         .padding(.leading, 10).padding(.trailing, 6).frame(height: 28)
-        .background(Capsule().fill(theme.dark ? Color.black.opacity(0.3) : Color.black.opacity(0.05)))
+        .background(Capsule().fill(theme.select))
     }
 
     private func sendReply() {
