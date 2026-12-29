@@ -135,7 +135,7 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
         let dark = AppSettings.shared.prefs.theme == .darkMatte
         w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         w.titlebarAppearsTransparent = true
-        w.backgroundColor = dark ? NSColor(srgbRed: 0.04, green: 0.04, blue: 0.04, alpha: 1) : .white
+        w.backgroundColor = dark ? .black : .white   // the pages' own colours (Server, packages/ui-tokens)
         // The pages redraw for the new appearance a moment later; then the title bar takes their colour.
         for delay in [0.4, 1.2] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.matchPage() } }
     }
@@ -504,33 +504,39 @@ struct BotsCover: View {
     private let server = BotsServer.shared
 
     var body: some View {
+        // feat/ink: the cover wears the flat look of the open boro, and of the pages it stands in for:
+        // one pane, ink in three strengths, one white button and words for the rest.
+        let theme = Theme(dark: AppSettings.shared.prefs.theme == .darkMatte)
         VStack(spacing: 14) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
             switch status.phase {
             case .loading, .ready:
                 ProgressView().controlSize(.small)
-                Text("Opening your bots").foregroundStyle(.secondary)
+                Text("Opening your bots").font(.system(size: 13)).foregroundStyle(theme.ink2)
             case .starting:
                 ProgressView().controlSize(.small)
-                Text("Starting Boro's server").font(.title3.weight(.semibold))
-                Text("A few seconds. The first time it takes longer.").foregroundStyle(.secondary)
+                Text("Starting Boro's server").font(.system(size: 16, weight: .medium)).foregroundStyle(theme.ink)
+                Text("A few seconds. The first time it takes longer.").font(.system(size: 13)).foregroundStyle(theme.ink2)
             case .offline:
-                Text("Boro's server is not running").font(.title3.weight(.semibold))
+                Text("Boro's server is not running").font(.system(size: 16, weight: .medium)).foregroundStyle(theme.ink)
                 Text(verbatim: status.problem ?? (server.canStartHere ? L("Your bots live on a server on this Mac. Boro can start it.")
                                                                          : L("Nothing answered at") + " " + BotsConfig.origin + "."))
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).textSelection(.enabled)
-                HStack(spacing: 10) {
-                    Button(server.canStartHere ? "Start" : "Try Again") { BotsWindowController.shared.retry() }
+                    .font(.system(size: 13)).foregroundStyle(theme.ink2)
+                    .multilineTextAlignment(.center).frame(maxWidth: 460).textSelection(.enabled)
+                HStack(spacing: 16) {
+                    InkButton(theme: theme, title: server.canStartHere ? "Start" : "Try Again", height: 28) { BotsWindowController.shared.retry() }
                         .keyboardShortcut(.defaultAction)
-                    Button("Server Settings…") { AppDelegate.shared?.showSettings(page: .bots) }
+                    InkGhost(theme: theme, title: "Server Settings…") { AppDelegate.shared?.showSettings(page: .bots) }
                     if FileManager.default.fileExists(atPath: BotsServer.logURL.path) {
-                        Button("Show Log") { NSWorkspace.shared.open(BotsServer.logURL) }
+                        InkGhost(theme: theme, title: "Show Log") { NSWorkspace.shared.open(BotsServer.logURL) }
                     }
                 }
+                .padding(.top, 4)
             }
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(theme.dark ? Color.black : Color.white)
+        .environment(\.colorScheme, theme.dark ? .dark : .light)
     }
 }
