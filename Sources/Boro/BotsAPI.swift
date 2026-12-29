@@ -14,6 +14,28 @@ struct BotInfo: Codable, Identifiable, Equatable, Sendable {
     var name: String
     /// The Space the bot is in, to tell two bots of the same name apart.
     var space: String
+    /// Where the server keeps the bot's picture (a path on the server), when it has one.
+    var avatar: String?
+}
+
+/// News of a bot's turn, wherever it was started: it finished, failed, or the bot waits on you.
+struct BotAlert: Equatable, Sendable {
+    enum Kind: String, Sendable { case completion, failure, help, takeover }
+    var kind: Kind
+    var title: String
+    var body: String
+    var bot: String
+    /// The bot cannot go on, or did not finish, until you look.
+    var needsYou: Bool
+
+    init?(_ o: [String: Any]) {
+        guard let k = o["kind"] as? String, let kind = Kind(rawValue: k), let bot = o["bot_id"] as? String else { return nil }
+        self.kind = kind
+        self.bot = bot
+        title = String((o["title"] as? String ?? "").prefix(120))
+        body = String((o["body"] as? String ?? "").prefix(300))
+        needsYou = o["needs_you"] as? Bool ?? false
+    }
 }
 
 /// A task as the server reports it.
@@ -134,7 +156,55 @@ enum BotsAPI {
         let o = try await json("GET", "/models", key: key)
         return ((o["data"] as? [[String: Any]]) ?? []).compactMap { b in
             guard let id = b["id"] as? String, let name = b["name"] as? String else { return nil }
-            return BotInfo(id: id, name: name, space: b["owned_by"] as? String ?? "")
+            return BotInfo(id: id, name: name, space: b["owned_by"] as? String ?? "", avatar: b["avatar"] as? String)
+        }
+    }
+
+    /// A bot's picture, or nil. Only a path of the server's own API is asked for, and only a small image is taken.
+    static func avatar(_ path: String, key: String) async -> Data? {
+        guard path.hasPrefix("/api/v1/"), !path.contains(".."), !path.hasPrefix("//") else { return nil }
+        var r = URLRequest(url: BotsConfig.url(path))
+        r.cachePolicy = .reloadIgnoringLocalCacheData
+        r.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        guard let (data, resp) = try? await session.data(for: r), let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              (http.value(forHTTPHeaderField: "Content-Type") ?? "").hasPrefix("image/"), data.count <= 2_000_000 else { return nil }
+        return data
+    }
+
+    /// What your bots did or need, for as long as it is listened to. The server sends a line now and then to keep it open.
+    static func alerts(key: String) -> AsyncThrowingStream<BotAlert, Error> {
+        AsyncThrowingStream { out in
+            let work = Task {
+                do {
+                    var r = request("GET", "/alerts", key: key)
+                    r.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+                    let (bytes, resp) = try await streams.bytes(for: r)
+                    guard let http = resp as? HTTPURLResponse else { throw BotsError.unreachable }
+                    guard http.statusCode == 200 else {
+                        var body = Data()
+                        for try await b in bytes { body.append(b); if body.count > 4096 { break } }
+                        throw failure(http, body)
+                    }
+                    var name = ""
+                    for try await line in bytes.lines {
+                        if line.hasPrefix("event:") {
+                            name = line.dropFirst(6).trimmingCharacters(in: .whitespaces)
+                        } else if line.hasPrefix("data:") {
+                            let o = (try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5).utf8))) as? [String: Any] ?? [:]
+                            if name == "error" {
+                                let e = o["error"] as? [String: Any]
+                                throw BotsError.refused(e?["status"] as? Int ?? 500, String((e?["message"] as? String ?? "").prefix(400)))
+                            }
+                            if name == "alert", let a = BotAlert(o) { out.yield(a) }
+                            name = ""
+                        }
+                    }
+                    out.finish()
+                } catch {
+                    out.finish(throwing: Task.isCancelled ? CancellationError() : map(error))
+                }
+            }
+            out.onTermination = { _ in work.cancel() }
         }
     }
 
@@ -205,6 +275,8 @@ final class BotsLink {
     /// The server the key was made on. A key is never sent anywhere else.
     private static let originKey = "bots.keyServer"
     private static let cacheKey = "bots.list"
+    /// Set when you disconnected the notch yourself: a sign-in does not connect it again unasked.
+    static let noAutoLinkKey = "bots.noAutoLink"
 
     private(set) var linked = false
     private(set) var bots: [BotInfo] = []
@@ -234,14 +306,17 @@ final class BotsLink {
     func adopt(_ raw: String) async -> Bool {
         guard let k = KeyVault.clean(raw), await KeyVault.set(k, for: Self.account) else { return false }
         Env.defaults.set(BotsConfig.origin, forKey: Self.originKey)
+        Env.defaults.removeObject(forKey: Self.noAutoLinkKey)
         linked = true
         problem = nil
+        BotsFeed.shared.sync()
         await refresh(force: true)
         return true
     }
 
     /// Forgets the key on this Mac. The server keeps it until it is deleted on the API keys page.
-    func unlink() {
+    func unlink(byYou: Bool = false) {
+        if byYou { Env.defaults.set(true, forKey: Self.noAutoLinkKey) }
         KeyVault.remove(Self.account)
         Env.defaults.removeObject(forKey: Self.originKey)
         Env.defaults.removeObject(forKey: Self.cacheKey)
@@ -249,6 +324,7 @@ final class BotsLink {
         bots = []
         problem = nil
         lastRefresh = nil
+        BotsFeed.shared.sync()
     }
 
     /// The server's address changed: the key belonged to the old one.
@@ -267,6 +343,7 @@ final class BotsLink {
             bots = list
             problem = nil
             lastRefresh = Date()
+            BotAvatars.shared.load(list)
             if let d = try? JSONEncoder().encode(list) { Env.defaults.set(d, forKey: Self.cacheKey) }
         } catch let e as BotsError {
             problem = e.text

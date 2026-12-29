@@ -48,6 +48,10 @@ struct ExpandedContent: View {
                 TasksPage(theme: theme)
                     .padding(.top, 10)
                     .transition(Self.pageTransition)
+            case .apps: // MARK: feat/apps
+                AppsPage(theme: theme)
+                    .padding(.top, 10)
+                    .transition(Self.pageTransition)
             case .shelf:
                 ShelfView(theme: theme)
                     .frame(height: 178)
@@ -144,38 +148,45 @@ struct TopRow: View {
         return r
     }
 
+    // feat/apps: the row is Settings, Apps, Volume, Tasks and Bots, then Home | Clipboard | Shelf and the
+    // quick-launch icons. Everything that used to sit here as well (Launchpad, Edit layout, Brightness,
+    // Keep awake, Dark / Light, Mirror, Teleprompter, Developer, and the More menu that caught what did
+    // not fit) is a tile on the Apps page, so the row is the same on every Mac and has room to spare.
     var body: some View {
         let reserve = Self.centreReserve
         if reserve > 0 {
             // Two equal halves around a clear centre gap, each compacting itself to fit.
             HStack(spacing: 0) {
-                ViewThatFits(in: .horizontal) { tools(compact: false); tools(compact: true) }
+                ViewThatFits(in: .horizontal) { tools(dense: false); tools(dense: true); tools(dense: true, bots: false) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: reserve, height: 1)
-                ViewThatFits(in: .horizontal) { trailing(apps: 4); trailing(apps: 2); trailing(apps: 0) }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                ViewThatFits(in: .horizontal) {
+                    trailing(apps: 4); trailing(apps: 2); trailing(apps: 0)
+                    trailing(apps: 0, labels: .selected); trailing(apps: 0, labels: .none)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         } else {
             ViewThatFits(in: .horizontal) {
-                row(compact: false, apps: 4)
-                row(compact: true, apps: 4)
-                row(compact: true, apps: 2)
-                row(compact: true, apps: 0)
+                row(dense: false, apps: 4)
+                row(dense: false, apps: 2)
+                row(dense: true, apps: 0)
+                row(dense: true, apps: 0, labels: .selected)
             }
         }
     }
 
-    private func row(compact: Bool, apps: Int) -> some View {
+    private func row(dense: Bool, apps: Int, labels: TabSwitch.Labels = .all) -> some View {
         HStack(spacing: 2) {
-            tools(compact: compact)
+            tools(dense: dense)
             Spacer(minLength: 8)
-            trailing(apps: apps)
+            trailing(apps: apps, labels: labels)
         }
     }
 
-    private func trailing(apps: Int) -> some View {
+    private func trailing(apps: Int, labels: TabSwitch.Labels = .all) -> some View {
         HStack(spacing: 8) {
-            TabSwitch(theme: theme)
+            TabSwitch(theme: theme, labels: labels)
             if apps > 0 {
                 HStack(spacing: 8) {
                     ForEach(Array(settings.prefs.quickLaunch.prefix(apps)), id: \.self) { id in
@@ -188,58 +199,21 @@ struct TopRow: View {
         .fixedSize()
     }
 
-    /// Full: every tool icon. Compact: the everyday ones, the rest in a "More" menu.
-    private func tools(compact: Bool) -> some View {
-        HStack(spacing: 2) {
+    /// The five ways in. Dense packs them closer (25 pt each, no gaps) for a narrow half beside a notch.
+    /// Without Bots is the last resort for a half narrower than any Mac has today; the Bots window is
+    /// then still a key press (⌃⌥B), the menu bar icon or the row of bots on the Tasks page away.
+    private func tools(dense: Bool, bots: Bool = true) -> some View {
+        let p = model.page
+        return HStack(spacing: dense ? 0 : 2) { Group {
             IconButton(symbol: "gearshape", theme: theme, help: "Settings") { AppDelegate.shared?.showSettings() }
-            if !compact {
-                IconButton(symbol: "square.grid.2x2", theme: theme, help: "Apps") { openApps() }
-                IconButton(symbol: "slider.horizontal.3", theme: theme, active: model.editing, help: "Edit layout") { editLayout() }
-            }
+            // The grid of everything else. Lit while a page that is reached through it is open: one press goes back to the grid.
+            IconButton(symbol: "square.grid.2x2", theme: theme, active: p == .apps || BoroApps.pages.contains(p), help: "Apps") { BoroApps.toggleGrid() }
             IconButton(symbol: VolumeControl.shared.muted ? "speaker.slash" : "speaker.wave.2", theme: theme,
-                       active: model.page == .volume, help: "Volume") { toggle(.volume) }
-            if BrightnessControl.shared.available {
-                IconButton(symbol: "sun.max", theme: theme, active: model.page == .brightness, help: "Brightness") { toggle(.brightness) }
-            }
-            KeepAwakeButton(theme: theme) // MARK: feat/controls (always visible: it shows its state)
-            TasksButton(theme: theme) // MARK: feat/tasks (always visible: its dot says when a task needs you)
-            if !compact {
-                IconButton(symbol: "circle.lefthalf.filled", theme: theme, help: "Switch Dark / White Matte") { ThemeSwitcher.toggle() }
-                // feat/first-install: Mirror and Teleprompter are extras (Settings › Extras).
-                if settings.prefs.extras.mirror { IconButton(symbol: "person.crop.square", theme: theme, active: model.page == .mirror, help: "Mirror") { toggle(.mirror) } }
-                if settings.prefs.extras.prompter { IconButton(symbol: "text.viewfinder", theme: theme, active: model.page == .prompter, help: "Prompter") { toggle(.prompter) } }
-                if settings.prefs.dev.devPage { // MARK: feat/claude-dev
-                    IconButton(symbol: "terminal", theme: theme, active: model.page == .dev, help: "Developer: Claude usage, Terminal, Homebrew") { toggle(.dev) }
-                }
-            } else {
-                Menu {
-                    Button("Apps") { openApps() }
-                    Button("Edit layout") { editLayout() }
-                    Button("Switch Dark / White Matte") { ThemeSwitcher.toggle() }
-                    if settings.prefs.extras.mirror { Button("Mirror") { toggle(.mirror) } }
-                    if settings.prefs.extras.prompter { Button("Prompter") { toggle(.prompter) } }
-                    if settings.prefs.dev.devPage { Button("Developer") { toggle(.dev) } }   // MARK: feat/claude-dev
-                } label: {
-                    Image(systemName: "ellipsis.circle").font(.system(size: 13)).foregroundStyle(theme.secondary)
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .frame(width: 28, height: 26)
-                .help("More")
-                .accessibilityLabel("More")
-            }
-        }
+                       active: p == .volume, help: "Volume") { toggle(.volume) }
+            TasksButton(theme: theme) // MARK: feat/tasks (its dot says when a task needs you)
+            if bots { BotsButton(theme: theme) } // MARK: feat/bots (the way into the Bots window; its dot says when a bot needs you)
+        }.frame(width: dense ? 25 : nil) }
         .fixedSize()
-    }
-
-    private func openApps() {
-        Shortcuts.openApp("com.apple.launchpad.launcher")
-        model.setExpanded(false)
-    }
-    private func editLayout() {
-        withAnimation(BoroModel.openSpring) {
-            model.page = .widgets
-            model.editing.toggle()
-        }
     }
 
     private func toggle(_ p: ExpandedPage) {

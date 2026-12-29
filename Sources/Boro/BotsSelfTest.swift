@@ -41,6 +41,20 @@ enum BotsSelfTest {
         check("a status Boro does not know is not a task", task(#"{"id":"t1","status":"dreaming"}"#) == nil)
         check("an answer without an id is not a task", task(#"{"status":"working"}"#) == nil)
 
+        // MARK: What the server says a bot did or needs
+        func alert(_ json: String) -> BotAlert? { ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]).flatMap(BotAlert.init) }
+        let help = alert(#"{"object":"alert","kind":"help","title":"Research needs you","body":"Which report?","bot_id":"b1","space_id":"s1","needs_you":true}"#)
+        check("a bot waiting on you is read", help?.kind == .help && help?.bot == "b1" && help?.needsYou == true && help?.title == "Research needs you")
+        check("a finished turn does not need you", alert(#"{"kind":"completion","title":"Done","body":"","bot_id":"b1","needs_you":false}"#)?.needsYou == false)
+        check("news of a kind Boro does not know is dropped", alert(#"{"kind":"gossip","bot_id":"b1"}"#) == nil)
+        check("news without its bot is dropped", alert(#"{"kind":"help","title":"x"}"#) == nil)
+
+        // MARK: The window takes the page's colour
+        func rgb(_ s: String) -> [Int]? { BotsWindowController.colour(s).map { [Int(round($0.redComponent * 255)), Int(round($0.greenComponent * 255)), Int(round($0.blueComponent * 255))] } }
+        check("a hex colour is read", rgb("#0a0a0a") == [10, 10, 10] && rgb("#FFF") == [255, 255, 255])
+        check("an rgb() colour is read", rgb("rgb(10, 20, 30)") == [10, 20, 30] && rgb("rgba(250, 250, 250, 1)") == [250, 250, 250])
+        check("anything else is not a colour", rgb("") == nil && rgb("red") == nil && rgb("#12") == nil && rgb("rgb(300, 0, 0)") == nil)
+
         // MARK: What can be handed to a bot
         let file = [TaskAttachment(kind: .file(URL(fileURLWithPath: "/a/b.pdf")), name: "b.pdf")]
         let words = [TaskAttachment(kind: .text("some notes"), name: "notes"), TaskAttachment(kind: .link("https://example.com/a"), name: "example.com")]

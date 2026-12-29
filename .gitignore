@@ -8,3 +8,5 @@ dist/
 HANDOFF-*.md
 docs/PRELAUNCH-TEST-REPORT.md
 .private/
+# Boro's server lives here as its own git repository, kept out of this one
+/Server/

@@ -14,6 +14,11 @@ final class Mirror {
     private(set) var hint: String?
 
     @ObservationIgnored let session = AVCaptureSession()
+    /// The one preview layer. It joins the session once, when the session is first set up, and
+    /// stays joined; the Mirror's view only shows it. A layer that joins or leaves changes the
+    /// session, and doing that on the main thread while the camera was starting or stopping on its
+    /// own queue crashed Boro ("mutated while being enumerated", inside startRunning).
+    @ObservationIgnored private(set) var preview: AVCaptureVideoPreviewLayer?
     @ObservationIgnored private var configured = false
     @ObservationIgnored private let queue = DispatchQueue(label: "boro.mirror")
     @ObservationIgnored private lazy var sampler = BrightnessSampler { hint in
@@ -51,6 +56,10 @@ final class Mirror {
             out.setSampleBufferDelegate(sampler, queue: queue)
             if session.canAddOutput(out) { session.addOutput(out) }
             session.commitConfiguration()
+            // Before the first start is queued, so nothing else is touching the session yet.
+            let layer = AVCaptureVideoPreviewLayer(session: session)
+            layer.videoGravity = .resizeAspectFill
+            preview = layer
             configured = true
         }
         state = .running
@@ -64,7 +73,9 @@ final class Mirror {
         state = .off
         hint = nil
         let s = session
-        if s.isRunning { queue.async { s.stopRunning() } }
+        // Asked on the camera's own queue, behind a start that may still be under way there. Looked at
+        // from here, a camera that is still starting does not count as running yet, and would stay on.
+        queue.async { if s.isRunning { s.stopRunning() } }
     }
 
     func openPrivacySettings() {
@@ -107,17 +118,42 @@ final class BrightnessSampler: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     }
 }
 
+/// Shows the Mirror's preview layer. The layer belongs to `Mirror`; this view never makes one.
 struct CameraPreview: NSViewRepresentable {
-    let session: AVCaptureSession
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        v.wantsLayer = true
-        let layer = AVCaptureVideoPreviewLayer(session: session)
-        layer.videoGravity = .resizeAspectFill
-        v.layer = layer
+    let layer: AVCaptureVideoPreviewLayer
+    func makeNSView(context: Context) -> PreviewHost {
+        let v = PreviewHost()
+        v.show(layer)
         return v
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: PreviewHost, context: Context) { nsView.show(layer) }
+}
+
+/// Holds a layer it was given and keeps it the size of the view.
+final class PreviewHost: NSView {
+    private weak var shown: CALayer?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+    }
+    required init?(coder: NSCoder) { nil }
+
+    func show(_ preview: CALayer) {
+        guard let layer, preview.superlayer !== layer else { return }
+        layer.addSublayer(preview)   // this also takes it out of a view that showed it before
+        shown = preview
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        // No animation: the picture follows the view at once.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shown?.frame = bounds
+        CATransaction.commit()
+    }
 }
 
 struct MirrorView: View {
@@ -130,8 +166,10 @@ struct MirrorView: View {
             ZStack {
                 switch mirror.state {
                 case .running:
-                    CameraPreview(session: mirror.session)
-                        .scaleEffect(x: -1, y: 1) // mirror image
+                    if let layer = mirror.preview {
+                        CameraPreview(layer: layer)
+                            .scaleEffect(x: -1, y: 1) // mirror image
+                    }
                 case .placeholder:
                     ZStack {
                         LinearGradient(colors: [Color(white: 0.3), Color(white: 0.15)], startPoint: .top, endPoint: .bottom)

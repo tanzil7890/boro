@@ -189,7 +189,6 @@
 "Counts only. Boro never records which keys you press." = "सिर्फ़ गिनती। Boro कभी दर्ज नहीं करता कि कौन सी कुंजी दबाई।";
 "Create in Shortcuts" = "Shortcuts में बनाएँ";
 "Cursor distance" = "कर्सर की दूरी";
-"Daily scoreboard (Today tab)" = "रोज़ का स्कोरबोर्ड (आज टैब)";
 "Dark Matte" = "डार्क मैट";
 "Dark wallpaper" = "गहरा वॉलपेपर";
 "Data folder" = "डेटा फ़ोल्डर";
@@ -291,7 +290,6 @@
 "Half length" = "हाफ़ की अवधि";
 "Half-time" = "हाफ़-टाइम";
 "Height offset" = "ऊपर से दूरी";
-"Hidden tools stay reachable from the command palette." = "छिपे टूल कमांड पैलेट से खुलते रहेंगे।";
 "Hide from screen sharing and recording" = "स्क्रीन शेयरिंग और रिकॉर्डिंग से छिपाएँ";
 "Hide the Boro" = "आइलैंड छिपाएँ";
 "Hide the boro" = "आइलैंड छिपाएँ";
@@ -610,7 +608,6 @@
 "Show the Boro" = "आइलैंड दिखाएँ";
 "Show the boro" = "आइलैंड दिखाएँ";
 "Show the boro on" = "आइलैंड यहाँ दिखाएँ";
-"Show the Tools tab" = "टूल्स टैब दिखाएँ";
 "Show the Tour" = "टूर दिखाएँ";
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "नॉच के पास कैप्सूल में दिखता है। सेटिंग्स में लाइव कैप्सूल चालू होने चाहिए।";
 "Shows in the closed boro while nothing else needs the space." = "बंद आइलैंड में तब दिखता है जब किसी और को जगह न चाहिए।";
@@ -686,7 +683,6 @@
 "Tomorrow" = "कल";
 "Tools" = "टूल्स";
 "Tools holds notes, timers, a calculator, translation and more." = "टूल्स में नोट्स, टाइमर, कैलकुलेटर, अनुवाद और बहुत कुछ है।";
-"Tools in the bar" = "बार में टूल";
 "Top left" = "ऊपर बाएँ";
 "Top right" = "ऊपर दाएँ";
 "Touch Bar APIs not available on this Mac." = "इस Mac पर Touch Bar API उपलब्ध नहीं हैं।";
@@ -770,3 +766,24 @@
 "Your own Plausible server (optional)" = "आपका अपना Plausible सर्वर (वैकल्पिक)";
 "⌃⌥V opens Clipboard" = "⌃⌥V क्लिपबोर्ड खोलता है";
 "⌘K also opens it while the boro has keyboard focus." = "जब कीबोर्ड फ़ोकस आइलैंड पर हो तो ⌘K भी इसे खोलता है।";
+"App Launcher" = "ऐप लॉन्चर";
+"Search apps, press Return to open the first" = "ऐप खोजें, Return से पहला खुलेगा";
+"More apps" = "और ऐप्स";
+"Click one to add it" = "जोड़ने के लिए किसी पर क्लिक करें";
+"Switch apps on and off in Settings › Extras" = "ऐप्स को सेटिंग्स › Extras में चालू या बंद करें";
+"No app matches “%@”" = "“%@” से कोई ऐप नहीं मिला";
+"Add %@ to Apps" = "%@ को ऐप्स में जोड़ें";
+"Adds it to Apps and opens it" = "इसे ऐप्स में जोड़कर खोलता है";
+"Remove from Apps" = "ऐप्स से हटाएँ";
+"Remove System from Apps" = "सिस्टम को ऐप्स से हटाएँ";
+"Remove Developer from Apps" = "डेवलपर को ऐप्स से हटाएँ";
+"Keep Awake" = "जगाए रखें";
+"Dark / Light" = "डार्क / लाइट";
+"Edit Home" = "होम बदलें";
+"Mac Apps" = "Mac के ऐप्स";
+"Mac Tools" = "Mac के टूल";
+"Claude Usage" = "Claude का उपयोग";
+"Show the tools in Apps" = "टूल्स को ऐप्स में दिखाएँ";
+"Tools in Apps" = "ऐप्स में टूल";
+"A hidden tool waits under More apps, and stays reachable from the command palette." = "छिपा टूल “और ऐप्स” में रहता है और कमांड पैलेट से खुलता रहेगा।";
+"Daily scoreboard (Today, in Apps)" = "रोज़ का स्कोरबोर्ड (आज, ऐप्स में)";

@@ -189,7 +189,6 @@
 "Counts only. Boro never records which keys you press." = "Nur Zählung. Boro zeichnet nie auf, welche Tasten du drückst.";
 "Create in Shortcuts" = "In Kurzbefehle erstellen";
 "Cursor distance" = "Mausweg";
-"Daily scoreboard (Today tab)" = "Tägliche Punktetafel (Heute-Tab)";
 "Dark Matte" = "Dunkel matt";
 "Dark wallpaper" = "Dunkles Hintergrundbild";
 "Data folder" = "Datenordner";
@@ -291,7 +290,6 @@
 "Half length" = "Länge einer Halbzeit";
 "Half-time" = "Halbzeit";
 "Height offset" = "Abstand von oben";
-"Hidden tools stay reachable from the command palette." = "Ausgeblendete Werkzeuge bleiben über die Befehlspalette erreichbar.";
 "Hide from screen sharing and recording" = "Bei Bildschirmfreigabe und -aufnahme ausblenden";
 "Hide the Boro" = "Insel ausblenden";
 "Hide the boro" = "Insel ausblenden";
@@ -610,7 +608,6 @@
 "Show the Boro" = "Insel zeigen";
 "Show the boro" = "Insel zeigen";
 "Show the boro on" = "Insel zeigen auf";
-"Show the Tools tab" = "Werkzeuge-Tab zeigen";
 "Show the Tour" = "Tour zeigen";
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Erscheint in einer Kapsel neben der Notch. Live-Kapseln müssen in den Einstellungen an sein.";
 "Shows in the closed boro while nothing else needs the space." = "Erscheint in der geschlossenen Insel, wenn nichts anderes den Platz braucht.";
@@ -686,7 +683,6 @@
 "Tomorrow" = "Morgen";
 "Tools" = "Werkzeuge";
 "Tools holds notes, timers, a calculator, translation and more." = "Unter Werkzeuge findest du Notizen, Timer, Rechner, Übersetzung und mehr.";
-"Tools in the bar" = "Werkzeuge in der Leiste";
 "Top left" = "Oben links";
 "Top right" = "Oben rechts";
 "Touch Bar APIs not available on this Mac." = "Touch-Bar-APIs sind auf diesem Mac nicht verfügbar.";
@@ -770,3 +766,24 @@
 "Your own Plausible server (optional)" = "Dein eigener Plausible-Server (optional)";
 "⌃⌥V opens Clipboard" = "⌃⌥V öffnet die Zwischenablage";
 "⌘K also opens it while the boro has keyboard focus." = "⌘K öffnet sie auch, wenn die Insel den Tastaturfokus hat.";
+"App Launcher" = "App-Starter";
+"Search apps, press Return to open the first" = "Apps suchen, Return öffnet die erste";
+"More apps" = "Weitere Apps";
+"Click one to add it" = "Zum Hinzufügen anklicken";
+"Switch apps on and off in Settings › Extras" = "Apps in Einstellungen › Extras ein- und ausschalten";
+"No app matches “%@”" = "Keine App passt zu „%@“";
+"Add %@ to Apps" = "%@ zu Apps hinzufügen";
+"Adds it to Apps and opens it" = "Fügt sie zu Apps hinzu und öffnet sie";
+"Remove from Apps" = "Aus Apps entfernen";
+"Remove System from Apps" = "System aus Apps entfernen";
+"Remove Developer from Apps" = "Entwickler aus Apps entfernen";
+"Keep Awake" = "Wach halten";
+"Dark / Light" = "Dunkel / Hell";
+"Edit Home" = "Start ändern";
+"Mac Apps" = "Mac-Apps";
+"Mac Tools" = "Mac-Werkzeuge";
+"Claude Usage" = "Claude-Nutzung";
+"Show the tools in Apps" = "Werkzeuge in Apps zeigen";
+"Tools in Apps" = "Werkzeuge in Apps";
+"A hidden tool waits under More apps, and stays reachable from the command palette." = "Ein ausgeblendetes Werkzeug wartet unter „Weitere Apps“ und bleibt über die Befehlspalette erreichbar.";
+"Daily scoreboard (Today, in Apps)" = "Tägliche Punktetafel (Heute, in Apps)";

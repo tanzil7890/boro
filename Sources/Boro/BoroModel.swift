@@ -21,6 +21,7 @@ enum ExpandedPage: Equatable { case widgets, clipboard, shelf, today, volume, br
     case system // MARK: feat/system-media
     case dev // MARK: feat/claude-dev
     case tasks // MARK: feat/tasks
+    case apps // MARK: feat/apps: the grid of everything else (Apps.swift)
 }
 
 /// The camera housing on MacBooks with a notch, read from the built-in screen.
@@ -118,7 +119,7 @@ final class BoroModel {
         if celebration != nil { return closedSize }
         if expanded {
             // MARK: feat/controls: panel width / max height settings
-            if page == .clipboard || page == .today || page == .prompter || page == .tools || page == .system || page == .dev || page == .tasks /* feat/tasks */ { return BoroGeometry.expanded(BoroMetrics.expandedTall) }
+            if page == .clipboard || page == .today || page == .prompter || page == .tools || page == .system || page == .dev || page == .tasks /* feat/tasks */ || page == .apps /* feat/apps */ { return BoroGeometry.expanded(BoroMetrics.expandedTall) }
             if page == .widgets {
                 // MARK: wip/character: the character's column is added to Home, not taken from the cards.
                 let base = homeCardCount >= 5 ? BoroMetrics.expandedWide : BoroMetrics.expanded
@@ -169,7 +170,7 @@ final class BoroModel {
                 editing = false
                 openedByHotkey = false
                 shelfDragActive = false
-                if page == .volume || page == .brightness || page == .mirror { page = .widgets }
+                if page == .volume || page == .brightness || page == .mirror || page == .apps /* feat/apps: the grid is a way in, not a place to stay */ { page = .widgets }
             }
         }
         if !value { showNextPeekIfIdle() }

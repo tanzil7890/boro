@@ -114,11 +114,12 @@ enum BuiltinCommands {
             (.widgets, "Home", "house", ["widgets", "cards"]),
             (.clipboard, "Clipboard", "doc.on.clipboard", ["paste", "history", "copy"]),
             (.shelf, "Shelf", "tray", ["files", "drop"]),
-            (.today, "Today", "checklist", ["todo", "tasks"]),
-            (.prompter, "Prompter", "text.viewfinder", ["teleprompter", "script"]),
+            // feat/apps: the grid. Today and Prompter are tiles there, and their entries ("tab.Today",
+            // "tab.Prompter") now come from the same list as the tiles (BoroApps.commands).
+            (.apps, "Apps", "square.grid.2x2", ["grid", "launcher", "everything", "all"]),
         ]
         r.registerDynamic(id: "builtin.tabs") {
-            tabs.filter { ($0.0 != .today || AppSettings.shared.prefs.todoEnabled) && ($0.0 != .prompter || AppSettings.shared.prefs.extras.prompter) /* feat/first-install */ }.enumerated().map { i, t in
+            tabs.enumerated().map { i, t in
                 PaletteCommand(id: "tab.\(t.1)", title: "Go to \(t.1)", symbol: t.2, keywords: [t.1] + t.3, group: "Go to", priority: 10 + i) {
                     BoroModel.shared.openFromCommand(page: t.0)
                 }

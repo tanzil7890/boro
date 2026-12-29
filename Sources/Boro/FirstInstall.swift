@@ -33,11 +33,11 @@ struct Extra: Identifiable {
     let set: (inout Prefs, Bool) -> Void
 
     static let all: [Extra] = [
-        Extra(id: "tools", title: "Tools", detail: "Notes, reminders, timers, a calculator, a converter and more, in a tab of their own.",
+        Extra(id: "tools", title: "Tools", detail: "Notes, reminders, timers, a calculator, a converter and more. Each one is a tile in Apps.",
               symbol: "wrench.and.screwdriver", group: .pages, page: .tools, get: { $0.toolsTab }, set: { $0.toolsTab = $1 }),
         Extra(id: "today", title: "Today", detail: "A to-do list for the day, with the score when the day ends.",
               symbol: "checklist", group: .pages, get: { $0.todoEnabled }, set: { $0.todoEnabled = $1 }),
-        // The System tab opens on your screenshots, so switching it on switches their shelf on too.
+        // System has the Screenshots tile, so switching it on switches the screenshot shelf on too.
         Extra(id: "system", title: "System", detail: "Your latest screenshots, a live look at CPU, memory and battery, and a few Mac tools.",
               symbol: "gauge.with.dots.needle.50percent", group: .pages, get: { $0.extras.systemTab },
               set: { p, on in p.extras.systemTab = on; if on { p.screenshotShelf = true } }),
@@ -62,7 +62,7 @@ struct Extra: Identifiable {
               symbol: "hourglass", group: .around, page: .tools, get: { $0.extras.screenTime }, set: { $0.extras.screenTime = $1 }),
         Extra(id: "greeting", title: "Greeting", detail: "Good morning, afternoon or evening with your next event, when you come back to your Mac.",
               symbol: "hand.wave", group: .around, page: .general, get: { $0.extras.greetings }, set: { $0.extras.greetings = $1 }),
-        Extra(id: "stocks", title: "Stocks", detail: "A few share prices on the System tab, from Yahoo Finance.",
+        Extra(id: "stocks", title: "Stocks", detail: "A few share prices, under System in Apps, from Yahoo Finance.",
               symbol: "chart.line.uptrend.xyaxis", group: .around, get: { $0.stocksEnabled }, set: { $0.stocksEnabled = $1 }),
     ]
 
@@ -97,7 +97,7 @@ extension Prefs {
         p.boroStyle = notch ? .notch : .pill
         Extra.essentialsOnly(&p)
         p.focusMatch = false        // a plain focus timer; "as a match" is in Settings › Football
-        p.screenshotShelf = false   // shown on the System tab, and switched on with it
+        p.screenshotShelf = false   // shown under System, and switched on with it
         return p
     }
 }

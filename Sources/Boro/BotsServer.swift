@@ -10,6 +10,8 @@ import Darwin
 enum BotsConfig {
     static let addressKey = "bots.server"
     static let folderKey = "bots.serverFolder"
+    /// Off when you chose that the server on this Mac waits for the Bots window.
+    static let waitForWindowKey = "bots.serverWaits"
     /// A server on this Mac, where one started from its source folder listens.
     static let fallback = "http://127.0.0.1:5173"
 
@@ -62,10 +64,39 @@ final class BotsServer {
     private(set) var startProblem: String?
 
     @ObservationIgnored private var child: pid_t = 0
+    /// Boro started the server at some point in this run, so what the bots left running is Boro's to stop.
+    @ObservationIgnored private var servedHere = false
     @ObservationIgnored private var exitSource: DispatchSourceProcess?
     @ObservationIgnored private var waiters: [CheckedContinuation<Bool, Never>] = []
 
     nonisolated static var logURL: URL { Env.cachesBase.appendingPathComponent("Boro/server.log") }
+    /// The process id of the server Boro started, so a Boro that crashed can find its server again.
+    nonisolated static var pidURL: URL { Env.cachesBase.appendingPathComponent("Boro/server.pid") }
+
+    /// After a start of Boro: a server an earlier Boro started, and left running because that Boro
+    /// crashed, is Boro's again. It keeps serving, and stops with Boro like any other.
+    func adoptLeftOver() {
+        guard !Env.isolated, child == 0, let text = try? String(contentsOf: Self.pidURL, encoding: .utf8),
+              let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 else { return }
+        // Still alive, still the leader of its own group, and still Node: a number reused by another program is not it.
+        var path = [CChar](repeating: 0, count: 4096)
+        guard kill(pid, 0) == 0, getpgid(pid) == pid, proc_pidpath(pid, &path, UInt32(path.count)) > 0,
+              (String(cString: path) as NSString).lastPathComponent == "node" else {
+            try? FileManager.default.removeItem(at: Self.pidURL)
+            return
+        }
+        child = pid
+        servedHere = true
+        watch(pid)
+        Task { await check() }
+    }
+
+    private func watch(_ pid: pid_t) {
+        let src = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+        src.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.exited(pid) } }
+        exitSource = src
+        src.resume()
+    }
 
     private static let probe: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -93,16 +124,16 @@ final class BotsServer {
 
     // MARK: The copy on this Mac
 
-    /// A folder that holds Boro's server as source: the one chosen in Settings, or the one beside
-    /// (or inside) the folder a development copy of Boro runs from.
+    /// A folder that holds Boro's server as source: the one chosen in Settings, or `Server` inside
+    /// the folder a development copy of Boro runs from.
     var folder: URL? {
         if let e = ProcessInfo.processInfo.environment["BORO_SERVER_DIR"], Self.holdsServer(URL(fileURLWithPath: e)) { return URL(fileURLWithPath: e) }
         if let s = Env.defaults.string(forKey: BotsConfig.folderKey), Self.holdsServer(URL(fileURLWithPath: s)) { return URL(fileURLWithPath: s) }
         guard AppIdentity.isTestBuild else { return nil }
         // <source>/build/dev/Boro.app
         let source = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let near = [source.appendingPathComponent("Server"), source.deletingLastPathComponent().appendingPathComponent("boro-server")]
-        return near.first(where: Self.holdsServer)
+        let inside = source.appendingPathComponent("Server")
+        return Self.holdsServer(inside) ? inside : nil
     }
 
     nonisolated static func holdsServer(_ dir: URL) -> Bool {
@@ -112,10 +143,24 @@ final class BotsServer {
 
     /// Boro can start the server itself: it is meant to run on this Mac and its folder is known.
     var canStartHere: Bool { BotsConfig.isLocal && folder != nil && !Env.isolated }
+
+    /// With your bots connected, their server comes up with Boro, so routines run on time and the
+    /// notch hears from the bots without the Bots window having been opened first.
+    func startWithBoro() {
+        guard BotsLink.shared.linked, canStartHere, !Env.defaults.bool(forKey: BotsConfig.waitForWindowKey) else { return }
+        // At once: the server needs a few seconds of its own, and the Bots window should not have to wait for them.
+        Task { @MainActor in
+            guard self.state != .starting else { return }
+            _ = await self.start()
+        }
+    }
     var startedHere: Bool { child > 0 }
 
     /// Starts the copy on this Mac and waits until it answers. True when it does.
     func start() async -> Bool {
+        // The bots' computers run on Apple's container runtime, when Boro has a copy: it comes up first,
+        // also for a server that is already running.
+        _ = await BotsRuntime.ensureRunning()
         if await check() { return true }
         if state == .starting { return await withCheckedContinuation { waiters.append($0) } }
         guard canStartHere, let folder else { return false }
@@ -129,8 +174,10 @@ final class BotsServer {
             return settle(false, "The server could not be started from \(folder.path).")
         }
         // The first start builds a few things: give it a while, and stop waiting if it gives up itself.
-        for _ in 0..<160 {
-            try? await Task.sleep(for: .milliseconds(1500))
+        // Asked often at first, so the window opens the moment the server answers.
+        let began = Date()
+        while Date().timeIntervalSince(began) < 240 {
+            try? await Task.sleep(for: .milliseconds(Date().timeIntervalSince(began) < 45 ? 250 : 1500))
             if await Self.answers(BotsConfig.base) { return settle(true, nil) }
             if child == 0 { return settle(false, startProblem ?? "The server stopped while starting. Its log says why.") }
         }
@@ -233,10 +280,9 @@ final class BotsServer {
         guard rc == 0 else { return false }
 
         child = pid
-        let src = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
-        src.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.exited(pid) } }
-        exitSource = src
-        src.resume()
+        servedHere = true
+        try? "\(pid)".write(to: Self.pidURL, atomically: true, encoding: .utf8)
+        watch(pid)
         return true
     }
 
@@ -247,6 +293,7 @@ final class BotsServer {
         child = 0
         exitSource?.cancel()
         exitSource = nil
+        try? FileManager.default.removeItem(at: Self.pidURL)
         if state == .starting {
             startProblem = Self.lastLogLine().map { "The server stopped while starting: \($0)" }
         } else {
@@ -275,8 +322,27 @@ final class BotsServer {
         }
     }
 
-    /// Boro is quitting: what it started stops with it.
+    /// `./dev.sh` writes this just before it replaces the running development copy with a new build.
+    nonisolated static var keepURL: URL { Env.cachesBase.appendingPathComponent("Boro/server.keep") }
+
+    /// A development copy that is being replaced by a new build leaves its server and the bots'
+    /// computers running: the new copy takes them over (`adoptLeftOver`), so a rebuild of Boro
+    /// does not cost a restart of the server. Only a test build, and only for a mark made just now.
+    private func handsOver() -> Bool {
+        guard AppIdentity.isTestBuild, !Env.isolated, child > 0 else { return false }
+        let fm = FileManager.default
+        guard let made = (try? fm.attributesOfItem(atPath: Self.keepURL.path))?[.modificationDate] as? Date else { return false }
+        try? fm.removeItem(at: Self.keepURL)
+        return abs(made.timeIntervalSinceNow) < 60
+    }
+
+    /// Boro is quitting: what it started stops with it, the bots' computers included.
     func terminate() {
-        if child > 0 { killpg(child, SIGTERM) }
+        if handsOver() { return }
+        if child > 0 {
+            killpg(child, SIGTERM)
+            try? FileManager.default.removeItem(at: Self.pidURL)
+        }
+        if servedHere { BotsRuntime.stopIfOurs() }
     }
 }

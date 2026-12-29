@@ -18,17 +18,9 @@ enum IntegrationCommands {
             }
             return out
         }
-        // Each tool.
-        r.registerDynamic(id: "integration.tools") {
-            guard AppSettings.shared.prefs.toolsTab else { return [] }
-            return ToolsTab.ordered.enumerated().map { i, t in
-                PaletteCommand(id: "tools.\(t.rawValue)", title: "Open \(t.title)", symbol: t.symbol,
-                               keywords: ["tools", t.rawValue, t.title], group: "Tools", priority: 40 + i) {
-                    BoroModel.shared.openFromCommand(page: .tools)   // opens and keeps the boro open
-                    ToolsModel.shared.open(t)
-                }
-            }
-        }
+        // feat/apps: one entry for each tile of the Apps page: each tool (still "tools.<name>"), each
+        // System and Developer tab, Today, Mirror, Prompter and the rest. The list is BoroApps.all.
+        r.registerDynamic(id: "integration.apps") { BoroApps.commands() }
         // Quick timer: presets, plus "timer 7" / "7 min timer" typed in the palette.
         let presets: [Double] = [1, 5, 10, 25]
         for m in presets {

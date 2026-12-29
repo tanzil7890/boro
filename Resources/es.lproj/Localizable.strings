@@ -189,7 +189,6 @@
 "Counts only. Boro never records which keys you press." = "Solo cuenta. Boro nunca registra qué teclas pulsas.";
 "Create in Shortcuts" = "Crear en Atajos";
 "Cursor distance" = "Distancia del cursor";
-"Daily scoreboard (Today tab)" = "Marcador diario (pestaña Hoy)";
 "Dark Matte" = "Oscuro mate";
 "Dark wallpaper" = "Fondo oscuro";
 "Data folder" = "Carpeta de datos";
@@ -291,7 +290,6 @@
 "Half length" = "Duración de cada tiempo";
 "Half-time" = "Descanso";
 "Height offset" = "Distancia al borde";
-"Hidden tools stay reachable from the command palette." = "Las herramientas ocultas siguen en la paleta de comandos.";
 "Hide from screen sharing and recording" = "Ocultar al compartir o grabar la pantalla";
 "Hide the Boro" = "Ocultar la isla";
 "Hide the boro" = "Ocultar la isla";
@@ -610,7 +608,6 @@
 "Show the Boro" = "Mostrar la isla";
 "Show the boro" = "Mostrar la isla";
 "Show the boro on" = "Mostrar la isla en";
-"Show the Tools tab" = "Mostrar la pestaña Herramientas";
 "Show the Tour" = "Mostrar la guía";
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Se muestra en una cápsula junto al notch. Las cápsulas deben estar activadas en Ajustes.";
 "Shows in the closed boro while nothing else needs the space." = "Se ve en la isla cerrada cuando nada más necesita el espacio.";
@@ -686,7 +683,6 @@
 "Tomorrow" = "Mañana";
 "Tools" = "Herramientas";
 "Tools holds notes, timers, a calculator, translation and more." = "Herramientas incluye notas, temporizadores, calculadora, traducción y más.";
-"Tools in the bar" = "Herramientas en la barra";
 "Top left" = "Arriba a la izquierda";
 "Top right" = "Arriba a la derecha";
 "Touch Bar APIs not available on this Mac." = "Las API de la Touch Bar no están disponibles en este Mac.";
@@ -770,3 +766,24 @@
 "Your own Plausible server (optional)" = "Tu propio servidor Plausible (opcional)";
 "⌃⌥V opens Clipboard" = "⌃⌥V abre el portapapeles";
 "⌘K also opens it while the boro has keyboard focus." = "⌘K también la abre cuando la isla tiene el foco del teclado.";
+"App Launcher" = "Lanzador de apps";
+"Search apps, press Return to open the first" = "Busca apps, Intro abre la primera";
+"More apps" = "Más apps";
+"Click one to add it" = "Haz clic en una para añadirla";
+"Switch apps on and off in Settings › Extras" = "Activa y desactiva apps en Ajustes › Extras";
+"No app matches “%@”" = "Ninguna app coincide con «%@»";
+"Add %@ to Apps" = "Añadir %@ a Apps";
+"Adds it to Apps and opens it" = "La añade a Apps y la abre";
+"Remove from Apps" = "Quitar de Apps";
+"Remove System from Apps" = "Quitar Sistema de Apps";
+"Remove Developer from Apps" = "Quitar Desarrollo de Apps";
+"Keep Awake" = "Mantener activo";
+"Dark / Light" = "Oscuro / Claro";
+"Edit Home" = "Editar Inicio";
+"Mac Apps" = "Apps del Mac";
+"Mac Tools" = "Herramientas del Mac";
+"Claude Usage" = "Uso de Claude";
+"Show the tools in Apps" = "Mostrar las herramientas en Apps";
+"Tools in Apps" = "Herramientas en Apps";
+"A hidden tool waits under More apps, and stays reachable from the command palette." = "Una herramienta oculta espera en «Más apps» y sigue en la paleta de comandos.";
+"Daily scoreboard (Today, in Apps)" = "Marcador diario (Hoy, en Apps)";

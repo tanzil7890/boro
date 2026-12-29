@@ -31,6 +31,7 @@ enum DebugChannel {
         if TaskFeature.debug(cmd) { return }   // MARK: feat/tasks
         if BotsFeature.debug(cmd) { return }   // MARK: feat/bots
         if Extra.debug(cmd) { return }   // MARK: feat/first-install
+        if BoroApps.debug(cmd) { return }   // MARK: feat/apps
         if CallWatch.debug(cmd) { return }   // MARK: feat/call-looks
         let m = BoroModel.shared
         let parts = cmd.split(separator: ":", maxSplits: 1).map(String.init)
@@ -40,7 +41,7 @@ enum DebugChannel {
         case "collapse": m.pinned = false; m.setExpanded(false)
         case "edit": withAnimation { m.editing = true }
         case "page":
-            let map: [String: ExpandedPage] = ["volume": .volume, "clipboard": .clipboard, "shelf": .shelf, "home": .widgets, "today": .today, "tools": .tools, "system": .system, "dev": .dev, "tasks": .tasks]
+            let map: [String: ExpandedPage] = ["volume": .volume, "clipboard": .clipboard, "shelf": .shelf, "home": .widgets, "today": .today, "tools": .tools, "system": .system, "dev": .dev, "tasks": .tasks, "apps": .apps, "brightness": .brightness]
             withAnimation(BoroModel.openSpring) { m.page = map[parts.count > 1 ? parts[1] : "home"] ?? .widgets }
         case "hotkey": m.toggleClipboardFromHotkey()
         case "dragzone": withAnimation(BoroModel.openSpring) { m.page = .shelf; m.shelfDragActive = true }; m.setExpanded(true)

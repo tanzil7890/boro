@@ -19,8 +19,8 @@ nothing is playing, it shows the countdown instead.
 **Expanded panel** (~640 × 236 pt; Clipboard tab is taller): opens with a spring animation that
 morphs the pill's shape. It closes shortly after the pointer leaves.
 
-- Top row: Settings, Apps (Launchpad), Edit layout, Volume, Brightness, Theme switch,
-  a **Home | Clipboard | Shelf** switch, and quick-launch app icons (editable in Settings).
+- Top row: Settings, **Apps**, Volume, Tasks and Bots, then a **Home | Clipboard | Shelf** switch and
+  quick-launch app icons (editable in Settings). Everything else is a tile on the Apps page (see below).
 - **Home** cards:
   - **Now Playing**: artwork, title and artist, progress, previous / play-pause / next. Hidden when nothing is playing.
   - **Weather**: temperature, city, condition symbol, high and low (Open-Meteo).
@@ -28,14 +28,33 @@ morphs the pill's shape. It closes shortly after the pointer leaves.
   - **Timer**: 25:00 focus timer (length set in Settings) with play/pause and reset; a peek and a sound when it finishes.
   - Under the cards: a karaoke-style lyrics line (current line bold, next line grey) and shortcut chips
     (YouTube, Messages, Clipboard, Recents, Downloads; Mail, Notes and Screenshot can be added).
-- **Edit mode** (sliders icon): cards wiggle and get a "–" badge to hide them. Reorder with the
+- **Edit mode** (Apps › Edit Home): cards wiggle and get a "–" badge to hide them. Reorder with the
   arrows or by dragging one card onto another. **Add** brings back hidden cards and adds shortcut
   chips. The layout is saved in UserDefaults.
-- **Volume / Brightness** icons swap the cards for a large slider.
-- **Theme** (half-circle icon): one click switches the boro between Dark Matte and White Matte
+- **Volume** (speaker icon) and **Brightness** (Apps › Brightness) swap the cards for a large slider.
+- **Theme** (Apps › Dark / Light): one click switches the boro between Dark Matte and White Matte
   and also switches macOS Light/Dark mode (through System Events; macOS asks once for Automation
   permission). It can also swap your wallpaper between two images you choose in Settings. That
   option is off by default, and Boro only changes which image is shown; it never deletes anything.
+
+**Apps** (the grid icon in the top row; "Go to Apps" in the command palette):
+- One page for everything that is not Home, Clipboard, Shelf, Tasks or Bots. Each thing is a tile with its icon and name:
+  Today, Mirror, Teleprompter, Brightness, Keep Awake, Dark / Light, Edit Home and Mac Apps (Launchpad, or the Apps app on
+  macOS 26); every tool (Calculator, Notes, Timer and the rest); Screenshots, Monitor, Mac Tools, Rings and Stocks; Claude
+  Usage, Activity, Terminal and Homebrew.
+- A tile opens the page that thing always had, on the right tool or tab. While such a page is open the Apps icon stays lit,
+  and one click on it goes back to the grid. The grid is a way in, not a place to stay: the next time the boro opens it is on
+  Home (or on the page you left).
+- **Search** at the top: type a few letters of a name or of what the thing does ("cpu", "stripe", "pdf") and press Return to
+  open the first match. **Recent** is one line of the tiles you opened last.
+- **More apps** holds the tiles that are switched off, with a small plus. One click adds a tile and opens it; this flips the
+  same switch Settings › Extras has (a tool comes with the other tools, a System or Developer tile with its group). Right-click
+  a tile for **Remove from Apps**. A single tool can be removed by itself, which is the same as hiding it in Settings › Tools.
+- Keep Awake is lit while the Mac is kept awake; right-click it for a duration. A tile for something this Mac cannot do
+  (brightness on an unsupported display, Homebrew where it is not installed) is left out.
+- The tiles, the palette's "Open …" entries and the switches of Settings › Extras read one list (`Apps.swift`).
+  `Boro --apps-selftest` checks it: every tool and tab has a tile, a new install has only the essentials on, and a click
+  switches the right thing on.
 
 **Clipboard tab** (also opens with ⌃⌥V or the Clipboard chip):
 - Keeps the last 50 things you copy: text, links, images, and file copies (as references to the
@@ -109,7 +128,21 @@ morphs the pill's shape. It closes shortly after the pointer leaves.
 - `Boro --tasks-selftest` checks, without starting an engine, the rules that keep a task inside its folder and the reading
   of the engine's output.
 
-**Bots** (menu bar icon › Bots; Settings › Bots; the picker in the Tasks composer):
+**Bots** (the Bots button in the top row; ⌃⌥B; menu bar icon › Bots; Settings › Bots; the row of bots on the Tasks page):
+- One app (`BotsNotch.swift`): the top row has a Bots button that opens the window. The row holds five icons, so the button
+  fits beside a hardware notch as well.
+  The Tasks page shows your bots by face (their pictures come from the server, with the notch's key) and one click picks
+  who does the work. Opening Boro again shows the Bots window once the notch is connected, and Settings before that.
+- What the bots did or need reaches the notch through one long-lived stream (`GET /api/v1/alerts`, the same alerts the
+  server sends to phones, already filtered by each chat's mute setting). A peek names the bot and offers Show. Nothing is
+  shown while the Bots window is in front, or for a task whose own card says it. The stream is only open while the notch is
+  connected. With the notch connected, the server on this Mac starts with Boro (Settings › Bots › Start with Boro), so
+  routines run on time and the stream has something to listen to.
+- The Bots window is dark or light with Boro's theme, which the pages follow, and its title bar takes the page's own
+  background colour.
+- The notch connects by itself when you sign in in the Bots window: for a few minutes after a password sign-in the server
+  counts the sign-in as the confirmation it wants before making a key. Later, Connect opens the API keys page asking for
+  the key at once, and the page asks for your password.
 - Bots live on Boro's server: chats, memory, routines, connected apps. The Bots window shows the server's own pages in a
   web view (`BotsWindow.swift`), so there is one app. Pages of the server stay in the window, anything else opens in your
   browser, and a file a page offers is saved to Downloads. Cookies and site data are the window's own.
@@ -120,14 +153,23 @@ morphs the pill's shape. It closes shortly after the pointer leaves.
   Boro listens only to the top page of the server's own address. The key is in the Keychain, is tied to that address, and is
   forgotten when the address changes. Boro talks to `https` addresses, and to plain `http` only on this Mac.
 - The server on this Mac (`BotsServer.swift`) is started from its source folder with Node.js 24.24 or newer, in its own
-  process group, when the Bots window opens or a bot is handed a task. It stops when Boro quits. Its output is in
+  process group, when Boro starts with your bots connected, when the Bots window opens, or when a bot is handed a task.
+  It stops when Boro quits. Its output is in
   `~/Library/Caches/Boro/server.log`. A server Boro did not start is never stopped.
+- Bots' computers (`BotsRuntime.swift`): where the server is set to run them on this Mac, each bot gets a small Linux
+  machine of its own from Apple's open-source `container` runtime (an Apple chip and macOS 26 are needed; no Docker).
+  The runtime sits unpacked in `~/Library/Application Support/Boro/Runtime`; nothing is installed system-wide. Boro starts
+  it before the server and stops it when Boro quits, which stops every bot's computer. A runtime you installed yourself
+  is used as it is and never stopped. Setting it up is still done by hand (the server's `docs/setup-status.md`).
+- A Boro that crashed leaves its server running. The next Boro finds it again (its process id is kept in
+  `~/Library/Caches/Boro/server.pid`) and treats it as its own, so it stops with Boro as usual.
 - Not there yet: files to a bot from the notch, a bot's plan steps and approvals on the card (approve in the Bots window),
-  and a server packed inside the app.
+  a server packed inside the app, and Boro's own characters and name on the server's pages (their look is still the
+  server's own).
 - `Boro --bots-selftest` checks, without a server, which addresses Boro will talk to and the reading of what the server
   says about a task.
 
-**Developer page** (terminal icon in the top row; Settings › Developer):
+**Developer page** (Apps › Claude Usage, Activity, Terminal or Homebrew; Settings › Developer):
 - **Claude**: Claude Code usage for the current 5-hour session and the week (rolling 7 days, or a
   reset day and hour you choose), time until reset, an on-pace projection, input / output / cache
   write / cache read tokens, prompts, API calls and an estimated API-equivalent cost (Anthropic
@@ -273,9 +315,10 @@ Each is asked once. Boro's code signature uses a fixed designated requirement
 | Login Items approval | If you turn on Launch at login | macOS may ask you to approve it in System Settings › General › Login Items. |
 
 Boro uses no screen-capture API at all; Cinema mode gets its colours from the Chrome extension.
-The camera is used only by the Mirror, and only while the Mirror page is open.
+The camera is used by the Mirror, only while the Mirror page is open, and by a call with a bot in the Bots window,
+only when you turn the camera on there.
 
-| Camera | First time you open the Mirror | Live mirror preview; nothing is recorded |
+| Camera | First time you open the Mirror, or turn the camera on in a call with a bot | Live mirror preview: nothing is recorded. In the Bots window, only the call you started uses it |
 
 ## Data sources and credits
 
@@ -342,9 +385,11 @@ Package.swift                 SwiftPM: Boro, boro-hook, boro-chrome-host, BoroBa
 Sources/Boro/               app (SwiftUI + AppKit)
 Sources/BoroHook/main.swift Claude Code hook helper (Unix-socket client)
 Sources/BoroHook/TaskGateHook.swift  the same helper as the gate of a task Boro started (boro-hook --task)
+Sources/Boro/Apps.swift     the Apps page: the list of tiles, the grid, search and recents, self-test
 Sources/Boro/Task*.swift    hand-off tasks: model and store, engine, gate, views, self-test
-Sources/Boro/Bot*.swift     bots: the Bots window, the server on this Mac, the notch's key and API, tasks to a bot, settings, self-test
+Sources/Boro/Bot*.swift     bots: the Bots window, the server and the bots' computers on this Mac, the notch's key and API, tasks to a bot, the row of bots and alerts in the notch, settings, self-test
 Sources/Boro/CallWatch.swift  which app has the microphone on: the character's call and meeting looks
+Server/                       Boro's server for the bots (TypeScript). Its own git repository, ignored by this one
 Vendor/mediaremote-adapter/   BSD-3 now-playing adapter (unmodified)
 Resources/                    Info.plist, app icon, characters, translations (*.lproj)
 Scripts/                      icon generator, debug command sender
@@ -365,7 +410,7 @@ INSTALL-HOOKS.md              Claude Code hook snippet (not installed)
 - `BORO_TEST_LANG=de` (isolated test instances only): starts in that language. It needs the app bundle, which holds the translations.
 - `BORO_BOTS_URL=<address>`: the bots' server for this launch, for a test against a stand-in. `BORO_TEST_BOTS_KEY=<key>`
   (isolated test instances only) is the notch's key, since a test instance never reads the Keychain. `BORO_SERVER_DIR=<folder>`
-  names the server's source folder.
+  names the server's source folder, in place of `Server` inside this one.
 - `Scripts/shelf-add.swift`: puts files on the Shelf as bookmarks. Run it only while Boro is quit.
 
 ## System and media
@@ -373,16 +418,16 @@ INSTALL-HOOKS.md              Claude Code hook snippet (not installed)
 - **Live Activities**: small capsules beside the pill (never changing its shape) for the focus timer and a live match when the pill is busy, Claude runs, Clean keyboard, and anything else. Other code uses `ActivityCenter.start/update/end`. Scripts: `Scripts/boro-activity.sh "npm test" npm test` shows a long command (socket event `BoroActivity` through `boro-hook`).
 - **Camera and microphone guard**: green (camera) / orange (microphone) dot on the pill and a peek. Camera state comes from `BoroContext`. Microphone clients come from CoreAudio process objects, so the app name is exact; camera names are a best guess (frontmost app) because macOS has no public per-app camera list.
 - **Sound** (speaker icon): output and input pickers, volume, AirPods/Bluetooth connect peek with battery (from `system_profiler`), optional volume/brightness peeks (the macOS HUD may still appear), optional Caps Lock peek (Input Monitoring). No per-app volume.
-- **System tab**: Screenshots (watches the screencapture location, thumbnails, drag out, Quick Look, on-device OCR search, new-screenshot peek; files are never touched), Monitor (CPU, memory, disk, network, battery health/cycles/temperature, sampled every 2 s only while visible), Tools (display off, lock via Ctrl+Cmd+Q or screen saver, Clean keyboard 60 s with hold-Esc exit), Rings (opt-in counts only), Stocks (opt-in, Yahoo Finance).
+- **System** (five tiles in Apps): Screenshots (watches the screencapture location, thumbnails, drag out, Quick Look, on-device OCR search, new-screenshot peek; files are never touched), Monitor (CPU, memory, disk, network, battery health/cycles/temperature, sampled every 2 s only while visible), Tools (display off, lock via Ctrl+Cmd+Q or screen saver, Clean keyboard 60 s with hold-Esc exit), Rings (opt-in counts only), Stocks (opt-in, Yahoo Finance).
 - **Clipboard extras**: 1 to 9 quick paste, colour swatches, plain text, links without tracking (utm_*, fbclid, gclid...), AirDrop from Shelf, screenshots and clips.
 - **Window snap zones** (opt-in, needs Accessibility) and an optional **desktop pet** (off by default).
 
 ## Tools, displays, looks and languages
 
 Everything here that changes the boro, runs in the background or uses the network is off until you turn it on.
-The tool bar shows every tool; hide or reorder them in Settings › Tools.
+Each tool is a tile in Apps, and the bar on the tool's page switches between them; hide or reorder them in Settings › Tools.
 
-**New tools in the Tools tab**
+**Tools**
 - **Weather**: now, the next hours, the coming days, humidity, wind and UV, from the same Open-Meteo data as the Home card. °C / °F switch.
 - **World Clock**: your time next to the cities you pick, with the time difference. Works offline.
 - **Screen Time**: how long each app was in front today and on the last days, by hour, with an optional daily nudge.
@@ -420,17 +465,19 @@ The tool bar shows every tool; hide or reorder them in Settings › Tools.
 
 **First install and Extras** (Settings › Extras, second in the sidebar):
 - A Mac where Boro has never saved any settings starts with the essentials: Home (Now Playing, Weather, Calendar, a plain
-  focus timer), Clipboard, Shelf, Tasks and the character. The open boro then has three tabs, shown by name.
-- Extras lists everything else with one switch and one line each. In the open boro: Tools, Today, System, Developer, Mirror,
-  Teleprompter. On and around the boro: Football, Celebrations, Cinema, Desktop dials, Game Mode, Screen Time, Greeting, Stocks.
+  focus timer), Clipboard, Shelf, Tasks and the character. Apps then has Brightness, Keep Awake, Dark / Light, Edit Home and
+  Mac Apps, with everything else under More apps, one click away.
+- Extras lists everything else with one switch and one line each. In the open boro (tiles in Apps): Tools, Today, System,
+  Developer, Mirror, Teleprompter. On and around the boro: Football, Celebrations, Cinema, Desktop dials, Game Mode, Screen Time, Greeting, Stocks.
   Switching one off puts it away and keeps its settings. **Essentials Only** switches them all off (it asks for a second click).
 - The Settings sidebar leaves out the pages of things that are switched off (Football and Celebrations, Cinema, Teleprompter);
   switching the thing on in Extras brings its page back, and the row gets an "Its settings" link.
-- On a new install these are off that used to start on: the Tools, Today and System tabs, the Developer page, the Mirror and
-  Teleprompter buttons, Football mode, Celebrations, the focus timer as a match, Cinema mode, the desktop dials and the
-  screenshot shelf (it comes back with the System tab).
-- Nothing changes for anyone who already has settings: the app's own defaults are what they were, so an update keeps every
-  tab, page and switch as it is, and a newer switch that the saved settings do not know yet comes on, as before.
+- On a new install these are off that used to start on: the tools, Today, System, the Developer page, the Mirror and the
+  Teleprompter, Football mode, Celebrations, the focus timer as a match, Cinema mode, the desktop dials and the
+  screenshot shelf (it comes back with System).
+- No switch changes for anyone who already has settings: the app's own defaults are what they were, so an update keeps every
+  page and switch as it is, and a newer switch that the saved settings do not know yet comes on, as before. What an update
+  does change is where things are reached: the tabs and top-row icons of those pages are tiles in Apps now.
 - `Boro --settings-selftest` checks both sides: what a new install gets, and that older saved settings still load with
   everything on.
 

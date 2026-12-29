@@ -191,18 +191,18 @@ struct ShelfTile: View {
 }
 
 /// Home | Clipboard | Shelf switch.
+/// feat/apps: these three are the tabs. Today, Tools and System are tiles on the Apps page now
+/// (the grid button in the top row), so the switch is the same size for everyone.
 struct TabSwitch: View {
+    /// How much of each tab is spelled out. The top row picks the fullest form that fits.
+    enum Labels { case all, selected, none }
+
     let theme: Theme
+    var labels: Labels = .all
     private let model = BoroModel.shared
     @Namespace private var ns
 
-    private var tabs: [(ExpandedPage, String, String)] {
-        var t: [(ExpandedPage, String, String)] = [(.widgets, "Home", "house"), (.clipboard, "Clipboard", "doc.on.clipboard"), (.shelf, "Shelf", "tray")]
-        if AppSettings.shared.prefs.todoEnabled { t.append((.today, "Today", "checklist")) }
-        if AppSettings.shared.prefs.toolsTab { t.append((.tools, "Tools", "wrench.and.screwdriver")) }   // MARK: feat/productivity
-        if AppSettings.shared.prefs.extras.systemTab { t.append((.system, "System", "gauge.with.dots.needle.50percent")) } // MARK: feat/system-media; feat/first-install: an extra
-        return t
-    }
+    private let tabs: [(ExpandedPage, String, String)] = [(.widgets, "Home", "house"), (.clipboard, "Clipboard", "doc.on.clipboard"), (.shelf, "Shelf", "tray")]
 
     var body: some View {
         HStack(spacing: 2) {
@@ -216,8 +216,7 @@ struct TabSwitch: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: tab.2).font(.system(size: 10, weight: .medium))
-                        // Up to 3 tabs: names. 4: only the selected one. More: icons only (names in tooltips).
-                        if tabs.count <= 3 || (selected && tabs.count <= 4) { Text(tab.1).font(.system(size: 11, weight: .medium)) }
+                        if labels == .all || (labels == .selected && selected) { Text(tab.1).font(.system(size: 11, weight: .medium)) }
                         if tab.0 == .shelf, !ShelfStore.shared.items.isEmpty {
                             Text("\(ShelfStore.shared.items.count)").font(.system(size: 9, weight: .bold).monospacedDigit())
                                 .foregroundStyle(theme.onAccent)
@@ -225,7 +224,7 @@ struct TabSwitch: View {
                         }
                     }
                     .foregroundStyle(selected ? theme.primary : theme.secondary)
-                    .padding(.horizontal, tabs.count > 4 ? 8 : 10).frame(height: 24) // MARK: feat/system-media (5 tabs need to fit)
+                    .padding(.horizontal, labels == .all ? 10 : 8).frame(height: 24)
                     .background {
                         if selected {
                             Capsule().fill(theme.accent.opacity(theme.dark ? 0.26 : 0.16))

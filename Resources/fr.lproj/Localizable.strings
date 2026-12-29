@@ -189,7 +189,6 @@
 "Counts only. Boro never records which keys you press." = "Comptage seulement. Boro n’enregistre jamais les touches utilisées.";
 "Create in Shortcuts" = "Créer dans Raccourcis";
 "Cursor distance" = "Distance du curseur";
-"Daily scoreboard (Today tab)" = "Tableau des scores du jour (onglet Aujourd’hui)";
 "Dark Matte" = "Sombre mat";
 "Dark wallpaper" = "Fond d’écran sombre";
 "Data folder" = "Dossier des données";
@@ -291,7 +290,6 @@
 "Half length" = "Durée d’une mi-temps";
 "Half-time" = "Mi-temps";
 "Height offset" = "Décalage vertical";
-"Hidden tools stay reachable from the command palette." = "Les outils masqués restent accessibles depuis la palette de commandes.";
 "Hide from screen sharing and recording" = "Masquer lors du partage et de l’enregistrement d’écran";
 "Hide the Boro" = "Masquer l’îlot";
 "Hide the boro" = "Masquer l’îlot";
@@ -610,7 +608,6 @@
 "Show the Boro" = "Afficher l’îlot";
 "Show the boro" = "Afficher l’îlot";
 "Show the boro on" = "Afficher l’îlot sur";
-"Show the Tools tab" = "Afficher l’onglet Outils";
 "Show the Tour" = "Afficher la visite";
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "S’affiche dans une capsule près de l’encoche. Les capsules doivent être activées dans les réglages.";
 "Shows in the closed boro while nothing else needs the space." = "S’affiche dans l’îlot fermé quand rien d’autre n’a besoin de la place.";
@@ -686,7 +683,6 @@
 "Tomorrow" = "Demain";
 "Tools" = "Outils";
 "Tools holds notes, timers, a calculator, translation and more." = "Outils réunit notes, minuteurs, calculatrice, traduction et plus encore.";
-"Tools in the bar" = "Outils dans la barre";
 "Top left" = "En haut à gauche";
 "Top right" = "En haut à droite";
 "Touch Bar APIs not available on this Mac." = "Les API Touch Bar ne sont pas disponibles sur ce Mac.";
@@ -770,3 +766,24 @@
 "Your own Plausible server (optional)" = "Votre propre serveur Plausible (facultatif)";
 "⌃⌥V opens Clipboard" = "⌃⌥V ouvre le presse-papiers";
 "⌘K also opens it while the boro has keyboard focus." = "⌘K l’ouvre aussi quand l’îlot a le focus du clavier.";
+"App Launcher" = "Lanceur d’apps";
+"Search apps, press Return to open the first" = "Cherchez une app, Retour ouvre la première";
+"More apps" = "Plus d’apps";
+"Click one to add it" = "Cliquez sur l’une d’elles pour l’ajouter";
+"Switch apps on and off in Settings › Extras" = "Activez ou désactivez les apps dans Réglages › Extras";
+"No app matches “%@”" = "Aucune app ne correspond à « %@ »";
+"Add %@ to Apps" = "Ajouter %@ à Apps";
+"Adds it to Apps and opens it" = "L’ajoute à Apps et l’ouvre";
+"Remove from Apps" = "Retirer de Apps";
+"Remove System from Apps" = "Retirer Système de Apps";
+"Remove Developer from Apps" = "Retirer Développeur de Apps";
+"Keep Awake" = "Garder éveillé";
+"Dark / Light" = "Sombre / Clair";
+"Edit Home" = "Modifier l’Accueil";
+"Mac Apps" = "Apps du Mac";
+"Mac Tools" = "Outils du Mac";
+"Claude Usage" = "Utilisation de Claude";
+"Show the tools in Apps" = "Afficher les outils dans Apps";
+"Tools in Apps" = "Outils dans Apps";
+"A hidden tool waits under More apps, and stays reachable from the command palette." = "Un outil masqué attend sous « Plus d’apps » et reste accessible depuis la palette de commandes.";
+"Daily scoreboard (Today, in Apps)" = "Tableau des scores du jour (Aujourd’hui, dans Apps)";

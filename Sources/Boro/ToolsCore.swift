@@ -3,7 +3,8 @@ import SwiftUI
 import Observation
 
 // MARK: feat/productivity
-// The Tools tab: ten compact sub-tabs in the expanded boro. Each tool lives in its own
+// The Tools page: compact sub-tabs in the expanded boro (feat/apps: each one is also a tile on the
+// Apps page, which is how the page is reached now). Each tool lives in its own
 // Tools*.swift file. Nothing here runs until the tab is opened (no timers, no observers).
 //
 // Hook for the integrator: when a CommandRegistry exists on main, register one command per
@@ -21,7 +22,7 @@ enum ToolsTab: String, CaseIterable, Identifiable, Codable {
         case .notes: "Notes"
         case .reminders: "Reminders"
         case .calendar: "Calendar"
-        case .apps: "Apps"
+        case .apps: "App Launcher" // feat/apps: "Apps" is the grid in the top row now
         case .search: "Search"
         case .translate: "Translate"
         case .shortcuts: "Shortcuts"
@@ -314,7 +315,7 @@ struct ToolsSettingsSection: View {
 
     var body: some View {
         Section("Tools") {
-            Toggle("Show the Tools tab", isOn: $settings.prefs.toolsTab)
+            Toggle("Show the tools in Apps", isOn: $settings.prefs.toolsTab)
             Picker("Break reminder", selection: Binding(get: { breakMinutes }, set: {
                 breakMinutes = $0
                 ToolsPrefs.shared.data.breakReminderMinutes = $0
@@ -335,7 +336,7 @@ struct ToolsOrderSettings: View {
     @Bindable private var settings = AppSettings.shared
 
     var body: some View {
-        Section("Tools in the bar") {
+        Section("Tools in Apps") {
             let order = ToolsTab.ordered
             ForEach(Array(order.enumerated()), id: \.element) { i, t in
                 HStack {
@@ -351,7 +352,7 @@ struct ToolsOrderSettings: View {
                 }
             }
             HStack {
-                Text("Hidden tools stay reachable from the command palette.").font(.caption).foregroundStyle(.secondary)
+                Text("A hidden tool waits under More apps, and stays reachable from the command palette.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Reset") { settings.prefs.extras.toolOrder = []; settings.prefs.extras.hiddenTools = [] }
                     .disabled(settings.prefs.extras.toolOrder.isEmpty && settings.prefs.extras.hiddenTools.isEmpty)

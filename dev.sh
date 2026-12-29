@@ -9,6 +9,10 @@
 #
 # Boro is opened with --no-settings here, so the Settings window does not come up each time.
 #
+# The bots' server (Server/) is started by the development copy and keeps running from one
+# ./dev.sh to the next, so a rebuild of Boro does not wait for it. Its own files reload by
+# themselves when saved. To restart it: ./dev.sh quit, then ./dev.sh.
+#
 # The development copy is build/dev/Boro.app. It is the same app as the installed one (same
 # bundle identifier), so it shows your own settings and data, keeps the permissions you have
 # already given, and Claude Code's hooks reach it. It is marked as a test build (BoroTestBuild
@@ -156,6 +160,9 @@ sign "$BUNDLE_ID" "$APP" 2>/dev/null
 codesign --verify --deep --strict "$APP" || { echo "The development copy's signature does not verify." >&2; exit 1; }
 
 echo "==> running it in place of the installed Boro"
+# The bots' server outlives this restart: the copy that quits leaves it running when it finds this
+# mark, and the new copy takes it over. ./dev.sh stop and ./dev.sh quit stop the server as before.
+mkdir -p "$HOME/Library/Caches/Boro" && touch "$HOME/Library/Caches/Boro/server.keep"
 quit_boro
 open "$APP" --args --no-settings
 for _ in $(seq 1 30); do [ -n "$(pids_of "$APP")" ] && break; sleep 0.15; done

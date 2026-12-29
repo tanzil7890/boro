@@ -40,6 +40,8 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
     private var saved: [ObjectIdentifier: URL] = [:]
 
     var isOpen: Bool { window?.isVisible == true }
+    /// You are looking at it: it is the window in front, in the app in front.
+    var isFront: Bool { window?.isKeyWindow == true && NSApp.isActive }
 
     /// Isolated performance tests open windows far off-screen, without a Dock icon (like Settings does).
     private static var offscreenTest: Bool { Env.isolated && ProcessInfo.processInfo.environment["BORO_TEST_OFFSCREEN"] == "1" }
@@ -61,7 +63,11 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
             w.makeKeyAndOrderFront(nil)
         }
         let fresh = web?.url == nil || shownOrigin != BotsConfig.origin
-        guard fresh || path != nil || status.phase != .ready else { return }
+        guard fresh || path != nil || status.phase != .ready else {
+            // The page is there, but the server behind it may have gone since: it is brought back, and the page with it.
+            Task { @MainActor in if !(await BotsServer.shared.check()) { self.retry() } }
+            return
+        }
         open(path ?? "/")
     }
 
@@ -114,8 +120,66 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
         root.autoresizingMask = [.width, .height]
         w.contentView = root
         window = w
+        applyLook()
+        watchTheme()
         attachWeb()
         return w
+    }
+
+    // MARK: Look: one surface with the rest of Boro
+
+    /// The window is dark or light with Boro's own theme, which the pages follow, and its title
+    /// bar takes the page's colour, so there is no frame around the bots that looks like another app.
+    private func applyLook() {
+        guard let w = window else { return }
+        let dark = AppSettings.shared.prefs.theme == .darkMatte
+        w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        w.titlebarAppearsTransparent = true
+        w.backgroundColor = dark ? NSColor(srgbRed: 0.04, green: 0.04, blue: 0.04, alpha: 1) : .white
+        // The pages redraw for the new appearance a moment later; then the title bar takes their colour.
+        for delay in [0.4, 1.2] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.matchPage() } }
+    }
+
+    private func watchTheme() {
+        withObservationTracking { _ = AppSettings.shared.prefs.theme } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.applyLook()
+                self?.watchTheme()
+            }
+        }
+    }
+
+    /// The page says its own background colour; the title bar and the window behind it take it.
+    private func matchPage() {
+        guard let web, status.phase == .ready, onServer(web.url) else { return }
+        let js = "(document.querySelector('meta[name=\"theme-color\"]') || {}).content || getComputedStyle(document.body).backgroundColor"
+        web.evaluateJavaScript(js) { [weak self] value, _ in
+            MainActor.assumeIsolated {
+                guard let self, let w = self.window, let c = Self.colour(value as? String ?? "") else { return }
+                w.backgroundColor = c
+                let lum = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+                w.appearance = NSAppearance(named: lum < 0.5 ? .darkAqua : .aqua)
+            }
+        }
+    }
+
+    /// "#0a0a0a", "#fff" or "rgb(10, 10, 10)" as a colour.
+    static func colour(_ text: String) -> NSColor? {
+        let t = text.trimmingCharacters(in: .whitespaces).lowercased()
+        if t.hasPrefix("#") {
+            var hex = String(t.dropFirst())
+            if hex.count == 3 { hex = hex.map { "\($0)\($0)" }.joined() }
+            guard hex.count == 6, let v = UInt32(hex, radix: 16) else { return nil }
+            return NSColor(srgbRed: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255, blue: CGFloat(v & 0xff) / 255, alpha: 1)
+        }
+        guard t.hasPrefix("rgb") else { return nil }
+        let n = t.split(whereSeparator: { !$0.isNumber && $0 != "." }).prefix(3).compactMap { Double($0) }
+        guard n.count == 3, n.allSatisfy({ (0...255).contains($0) }) else { return nil }
+        return NSColor(srgbRed: n[0] / 255, green: n[1] / 255, blue: n[2] / 255, alpha: 1)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        if notification.object as? NSWindow === window { BotsFeed.shared.seen() }
     }
 
     private func attachWeb() {
@@ -140,6 +204,7 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
                 guard let self, view === self.web else { return }
                 let t = view.title ?? ""
                 self.window?.title = t.isEmpty ? AppIdentity.name : t
+                self.matchPage()   // a new page, or the same one in another theme
             }
         }
         if cover == nil {
@@ -164,7 +229,8 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
     private func refreshMarker() {
         guard let c = web?.configuration.userContentController else { return }
         c.removeAllUserScripts()
-        let info: [String: Any] = ["device": Host.current().localizedName ?? "Mac", "linked": BotsLink.shared.linked]
+        let info: [String: Any] = ["device": Host.current().localizedName ?? "Mac", "linked": BotsLink.shared.linked,
+                                   "autoLink": !Env.defaults.bool(forKey: BotsLink.noAutoLinkKey)]
         guard let d = try? JSONSerialization.data(withJSONObject: info), let json = String(data: d, encoding: .utf8),
               let o = try? JSONSerialization.data(withJSONObject: [BotsConfig.origin]), let origin = String(data: o, encoding: .utf8) else { return }
         let js = "if (location.origin === \(origin)[0]) { window.boroShell = Object.freeze(\(json)); }"
@@ -230,6 +296,7 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard webView === web else { return }
         setPhase(.ready)
+        matchPage()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -341,6 +408,11 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
             guard await BotsLink.shared.adopt(key) else { return }
             self.refreshMarker()
             BoroModel.shared.enqueue(Peek(symbol: "checkmark.circle.fill", title: "Bots connected", subtitle: "Hand them tasks from the notch", tint: .green, duration: 3))
+            // The API keys page was only the way in: once it has said Connected, on to your bots.
+            if self.web?.url?.path == "/account/api-keys" {
+                try? await Task.sleep(for: .milliseconds(1100))
+                if self.web?.url?.path == "/account/api-keys" { self.web?.load(URLRequest(url: BotsConfig.url("/"))) }
+            }
         }
     }
 
@@ -407,7 +479,10 @@ final class BotsWindowController: NSObject, NSWindowDelegate, WKNavigationDelega
             if let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) { try? d.write(to: url) }
         }
         var o: [String: Any] = ["open": isOpen, "phase": "\(status.phase)", "url": web?.url?.absoluteString ?? "", "title": web?.title ?? "",
-                                "linked": BotsLink.shared.linked, "bots": BotsLink.shared.bots.map(\.name), "problem": status.problem ?? ""]
+                                "linked": BotsLink.shared.linked, "bots": BotsLink.shared.bots.map(\.name), "problem": status.problem ?? "",
+                                "faces": BotAvatars.shared.images.count, "needsYou": BotsFeed.shared.needsYou, "news": BotsFeed.shared.news,
+                                "appearance": window?.appearance?.name.rawValue ?? "", "titleBarBlends": window?.titlebarAppearsTransparent ?? false,
+                                "background": (window?.backgroundColor.usingColorSpace(.sRGB)).map { String(format: "#%02x%02x%02x", Int(round($0.redComponent * 255)), Int(round($0.greenComponent * 255)), Int(round($0.blueComponent * 255))) } ?? ""]
         guard let web, status.phase == .ready else { write(o); return }
         web.evaluateJavaScript("document.body ? document.body.innerText.slice(0, 1500) : ''") { text, _ in
             o["text"] = text as? String ?? ""
@@ -438,7 +513,7 @@ struct BotsCover: View {
             case .starting:
                 ProgressView().controlSize(.small)
                 Text("Starting Boro's server").font(.title3.weight(.semibold))
-                Text("This takes about half a minute. The first time it takes longer.").foregroundStyle(.secondary)
+                Text("A few seconds. The first time it takes longer.").foregroundStyle(.secondary)
             case .offline:
                 Text("Boro's server is not running").font(.title3.weight(.semibold))
                 Text(verbatim: status.problem ?? (server.canStartHere ? L("Your bots live on a server on this Mac. Boro can start it.")

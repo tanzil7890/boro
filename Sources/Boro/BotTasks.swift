@@ -10,6 +10,7 @@
 
 import AppKit
 import SwiftUI
+import Carbon.HIToolbox
 
 @MainActor
 enum BotTasks {
@@ -295,10 +296,7 @@ enum BotTasks {
     }
 
     /// The bot's chat in the Bots window.
-    static func openChat(_ t: BoroTask) {
-        let ok = t.bot.map { $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } } ?? false
-        BotsWindowController.shared.show(path: ok ? "/app/\(t.bot ?? "")" : nil)
-    }
+    static func openChat(_ t: BoroTask) { BotsFeature.openChat(t.bot ?? "") }
 }
 
 // MARK: - Start, quit, links and the debug channel
@@ -307,11 +305,19 @@ enum BotTasks {
 enum BotsFeature {
     static func start() {
         BotsLink.shared.start()
+        BotsServer.shared.adoptLeftOver()
         TaskCenter.shared.botID = BotTasks.savedTarget()
         BotTasks.resume()
+        BotAvatars.shared.load(BotsLink.shared.bots)
+        BotsFeed.shared.sync()
+        BotsServer.shared.startWithBoro()
         Task { await BotsLink.shared.refresh() }
+        // A test instance never takes a global hotkey from the real Boro.
+        if !Env.isolated {
+            HotKeyCenter.register(id: 22, keyCode: kVK_ANSI_B, modifiers: controlKey | optionKey) { BotsFeature.toggleFromHotkey() }
+        }
         let r = CommandRegistry.shared
-        r.register(PaletteCommand(id: "bots.open", title: "Open Bots", subtitle: "Chats, routines and settings of your bots", symbol: "bubble.left.and.bubble.right",
+        r.register(PaletteCommand(id: "bots.open", title: "Open Bots", subtitle: "⌃⌥B", symbol: "bubble.left.and.bubble.right",
                                   keywords: ["bot", "bots", "agent", "chat", "window", "assistant"], group: "Bots", priority: 4) { BotsWindowController.shared.show() })
     }
 
@@ -321,14 +327,24 @@ enum BotsFeature {
     }
 
     /// boro://bots opens the window; boro://bots/<bot id> opens that bot's chat.
-    static func open(_ url: URL) {
-        let part = url.pathComponents.dropFirst().first ?? ""
-        let ok = !part.isEmpty && part.count <= 64 && part.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
-        BotsWindowController.shared.show(path: ok ? "/app/\(part)" : nil)
+    static func open(_ url: URL) { openChat(url.pathComponents.dropFirst().first ?? "") }
+
+    /// Connect the notch: the server's API keys page, opened asking for the key straight away. Signed in a
+    /// moment ago, it is made at once; otherwise the page asks for your password. Not signed in yet, the
+    /// server sends you to sign in first, and that sign-in connects the notch by itself.
+    static func connect() { BotsWindowController.shared.show(path: "/account/api-keys?connect=notch") }
+
+    /// A bot's chat in the Bots window. An id that is not one opens the window as it is.
+    static func openChat(_ bot: String) {
+        let ok = !bot.isEmpty && bot.count <= 64 && bot.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        BotsWindowController.shared.show(path: ok ? "/app/\(bot)" : nil)
     }
 
-    /// Connect the notch: the server's API keys page, where one click and your password make the key.
-    static func connect() { BotsWindowController.shared.show(path: "/account/api-keys") }
+    /// ⌃⌥B: the Bots window to the front, or away when it is already there.
+    static func toggleFromHotkey() {
+        let w = BotsWindowController.shared
+        if w.isFront { w.close() } else { w.show() }
+    }
 
     /// Debug channel (only with --debug); true if the command was one of these.
     static func debug(_ cmd: String) -> Bool {
@@ -344,6 +360,12 @@ enum BotsFeature {
         case "bots-js": w.debugRun(arg)
         case "bots-key": if Env.isolated { Task { await BotsLink.shared.adopt(arg) } }
         case "bots-unlink": if Env.isolated { BotsLink.shared.unlink() }
+        case "bots-alert":   // bots-alert:<kind>|<bot id>|<title>|<body>  as if the server had sent it
+            let f = arg.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            if f.count == 4, let a = BotAlert(["kind": f[0], "bot_id": f[1], "title": f[2], "body": f[3], "needs_you": f[0] == "help" || f[0] == "takeover"]) {
+                BotsFeed.shared.debugHear(a)
+            }
+        case "bots-seen": BotsFeed.shared.seen()
         case "bots-pick":   // bots-pick:<name>, or nothing for This Mac
             if Env.isolated { BotTasks.choose(BotsLink.shared.bots.first { $0.name == arg }) }
         default: return false

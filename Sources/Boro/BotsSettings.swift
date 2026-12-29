@@ -11,6 +11,7 @@ struct BotsSettingsSection: View {
     @State private var addressNote = ""
     @State private var folderPath = BotsServer.shared.folder?.path ?? ""
     @State private var confirmUnlink = false
+    @State private var startsWithBoro = !Env.defaults.bool(forKey: BotsConfig.waitForWindowKey)
 
     var body: some View {
         Section("Bots") {
@@ -22,7 +23,13 @@ struct BotsSettingsSection: View {
                     Text(statusText)
                 }
             }
-            Button("Open Bots") { BotsWindowController.shared.show() }
+            HStack {
+                Button("Open Bots") { BotsWindowController.shared.show() }
+                Button("Models…") { BotsWindowController.shared.show(path: "/app?settings=models") }
+                Button("Bot Settings…") { BotsWindowController.shared.show(path: "/app?settings=general") }
+            }
+            Text("Models, connected apps and each bot's own settings are in the Bots window. ⌃⌥B opens it from anywhere.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         Section("Server address") {
             HStack {
@@ -49,7 +56,12 @@ struct BotsSettingsSection: View {
                     }
                 }
                 if let p = server.startProblem { Text(verbatim: p).font(.caption).foregroundStyle(.orange).textSelection(.enabled) }
-                Text("Boro starts the server from this folder when you open the Bots window, and stops it again when Boro quits. A server you started yourself is left alone.")
+                Toggle("Start with Boro", isOn: Binding(get: { startsWithBoro }, set: { on in
+                    startsWithBoro = on
+                    Env.defaults.set(!on, forKey: BotsConfig.waitForWindowKey)
+                    if on { server.startWithBoro() }
+                }))
+                Text("On: once your bots are connected, their server starts with Boro, so routines run on time and the notch hears from your bots. Off: it starts when you open the Bots window or hand a bot a task. Either way it stops when Boro quits, and a server you started yourself is left alone. It uses memory while it runs.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -60,7 +72,7 @@ struct BotsSettingsSection: View {
                 HStack {
                     Button("Refresh") { Task { await link.refresh(force: true) } }.disabled(link.loading)
                     Button(confirmUnlink ? "Forget the key on this Mac?" : "Disconnect", role: .destructive) {
-                        if confirmUnlink { link.unlink(); confirmUnlink = false }
+                        if confirmUnlink { link.unlink(byYou: true); confirmUnlink = false }
                         else { confirmUnlink = true; Task { try? await Task.sleep(for: .seconds(3)); confirmUnlink = false } }
                     }
                 }
@@ -70,7 +82,7 @@ struct BotsSettingsSection: View {
                 LabeledContent("Tasks from the notch", value: L("Not connected"))
                 Button("Connect…") { BotsFeature.connect() }
                 if let p = link.problem { Text(verbatim: p).font(.caption).foregroundStyle(.orange) }
-                Text("Opens the API keys page in the Bots window. Press Connect there and confirm it is you: Boro gets a key of its own and keeps it in this Mac's Keychain.")
+                Text("Signing in in the Bots window connects the notch by itself. Connect does it later: it opens the API keys page, which asks for your password. Boro gets a key of its own and keeps it in this Mac's Keychain.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

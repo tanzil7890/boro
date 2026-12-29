@@ -66,9 +66,10 @@ struct ExtraPrefs: Codable, Equatable {
     var welcomeSeen = false
     // MARK: feat/first-install - what shows in the open boro. On here, as it always was, so saved
     // settings keep everything; a brand-new install starts with these off (FirstInstall.swift).
-    var systemTab = true                  // the System tab
-    var mirror = true                     // the Mirror button in the top row
-    var prompter = true                   // the Teleprompter button in the top row
+    // feat/apps: these are tiles on the Apps page now; off, the tile waits under More apps.
+    var systemTab = true                  // the System page (Screenshots, Monitor, Mac Tools, Rings, Stocks)
+    var mirror = true                     // the Mirror
+    var prompter = true                   // the Teleprompter
 
     init() {}
     init(from decoder: Decoder) throws {

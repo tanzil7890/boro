@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.arguments.contains("--tasks-selftest") { TaskSelfTest.run() } // MARK: feat/tasks
         if ProcessInfo.processInfo.arguments.contains("--bots-selftest") { BotsSelfTest.run() } // MARK: feat/bots
         if ProcessInfo.processInfo.arguments.contains("--settings-selftest") { SettingsSelfTest.run() } // MARK: feat/first-install
+        if ProcessInfo.processInfo.arguments.contains("--apps-selftest") { AppsSelfTest.run() } // MARK: feat/apps
         Env.checkIsolation()   // isolated test mode: private data folder, defaults and pasteboard (logged)
         hadSettings = Env.defaults.data(forKey: AppSettings.key) != nil // MARK: feat/extras
         // Cinema intro/outro: sample the keyframes and draw the text once, so the first play is smooth.
@@ -172,6 +173,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let byHand = !launchedAsLoginItem && ProcessInfo.processInfo.systemUptime > 180
         guard firstOfThisBuild || byHand else { return }
         Env.defaults.set(stamp, forKey: key)
+        // feat/bots: opened by hand with your bots connected, Boro shows them, not Settings.
+        if !firstOfThisBuild, BotsLink.shared.linked {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { BotsWindowController.shared.show() }
+            return
+        }
         if WelcomeTour.showIfNew(savedSettings: hadSettings) { return } // MARK: feat/extras
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.showSettings() }
     }
@@ -202,8 +208,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.boroHidden = false
         AppSettings.shared.prefs = p
         GameMode.shared.release() // MARK: feat/extras
-        // feat/bots: with the Bots window open, its Dock icon brings that window back.
-        if BotsWindowController.shared.isOpen { BotsWindowController.shared.show(); return false }
+        // feat/bots: Boro's main window is the Bots window once you use your bots; before that it is Settings.
+        if BotsWindowController.shared.isOpen || BotsLink.shared.linked { BotsWindowController.shared.show(); return false }
         showSettings() // MARK: wip/character: and opens Settings, like any app
         return false
     }

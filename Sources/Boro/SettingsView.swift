@@ -353,7 +353,7 @@ struct SettingsView: View {
                         .pickerStyle(.segmented)
                         Toggle("Show \"Focus 3–0 Distractions\" in the pill", isOn: $settings.prefs.focusScoreInPill)
                     }
-                    Toggle("Daily scoreboard (Today tab)", isOn: $settings.prefs.todoEnabled)
+                    Toggle("Daily scoreboard (Today, in Apps)", isOn: $settings.prefs.todoEnabled)
                     if settings.prefs.todoEnabled {
                         Stepper("Full-time whistle at \(settings.prefs.endOfDayHour):00", value: $settings.prefs.endOfDayHour, in: 15...23)
                     }

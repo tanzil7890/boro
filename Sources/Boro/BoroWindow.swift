@@ -176,6 +176,7 @@ final class BoroWindowController {
     private func updateKeyFocus() {
         let wantsKey = model.expanded && (model.page == .clipboard || model.page == .today || model.page == .prompter || model.page == .tools || model.page == .system
             || model.page == .tasks // MARK: feat/tasks: the composer is typed into
+            || model.page == .apps // MARK: feat/apps: the search box
             || (model.page == .dev && AppSettings.shared.prefs.dev.lastTab == .terminal)) && model.celebration == nil // MARK: feat/claude-dev: terminal
         if wantsKey, !panel.isKeyWindow {
             panel.makeKey()

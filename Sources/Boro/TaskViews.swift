@@ -61,6 +61,7 @@ struct TasksPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            BotsStrip(theme: theme) // MARK: feat/bots - who does it, and the way into the Bots window
             TaskComposer(theme: theme)
             if center.tasks.isEmpty {
                 empty
@@ -166,7 +167,6 @@ struct TaskComposer: View {
                     .foregroundStyle(theme.primary)
                     .focused($focused)
                     .onSubmit { center.submit() }
-                BotTargetMenu(theme: theme) // MARK: feat/bots
                 attachMenu
                 Button { center.submit() } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 20))
@@ -476,51 +476,6 @@ struct TaskFileChip: View {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
         .help(url.lastPathComponent)
-    }
-}
-
-// MARK: - Who does it (feat/bots)
-
-/// In the composer: hand the task to this Mac (Claude Code) or to one of your bots.
-struct BotTargetMenu: View {
-    let theme: Theme
-    private let center = TaskCenter.shared
-    private let link = BotsLink.shared
-
-    var body: some View {
-        let chosen = BotTasks.target
-        Menu {
-            Button { BotTasks.choose(nil) } label: { Label(L("This Mac"), systemImage: chosen == nil ? "checkmark" : "laptopcomputer") }
-            Divider()
-            if link.linked {
-                ForEach(link.bots) { b in
-                    Button { BotTasks.choose(b) } label: {
-                        Label { Text(verbatim: title(b)) } icon: { Image(systemName: chosen?.id == b.id ? "checkmark" : "bubble.left") }
-                    }
-                }
-                if link.bots.isEmpty { Text(verbatim: link.problem ?? L("No bots yet. Make one in the Bots window.")) }
-                Divider()
-                Button(L("Open Bots…")) { BotsWindowController.shared.show() }
-            } else {
-                Button(L("Connect Your Bots…")) { BotsFeature.connect() }
-            }
-        } label: {
-            HStack(spacing: 3) {
-                Image(systemName: chosen == nil ? "laptopcomputer" : "bubble.left.fill").font(.system(size: 9, weight: .medium))
-                Text(verbatim: chosen?.name ?? L("This Mac")).font(.system(size: 11, weight: .medium)).lineLimit(1)
-            }
-            .foregroundStyle(chosen == nil ? theme.secondary : theme.accent)
-            .frame(maxWidth: 120)
-        }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Who does it: this Mac, or one of your bots")
-        .accessibilityLabel("Who does it")
-        .onAppear { Task { await link.refresh() } }
-    }
-
-    /// Two bots of one name are told apart by their Space.
-    private func title(_ b: BotInfo) -> String {
-        link.bots.filter { $0.name == b.name }.count > 1 && !b.space.isEmpty ? "\(b.name) (\(b.space))" : b.name
     }
 }
 

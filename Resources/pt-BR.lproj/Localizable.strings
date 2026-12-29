@@ -189,7 +189,6 @@
 "Counts only. Boro never records which keys you press." = "Só conta. O Boro nunca registra quais teclas você pressiona.";
 "Create in Shortcuts" = "Criar no Atalhos";
 "Cursor distance" = "Distância do cursor";
-"Daily scoreboard (Today tab)" = "Placar diário (aba Hoje)";
 "Dark Matte" = "Escuro fosco";
 "Dark wallpaper" = "Papel de parede escuro";
 "Data folder" = "Pasta de dados";
@@ -291,7 +290,6 @@
 "Half length" = "Duração de cada tempo";
 "Half-time" = "Intervalo";
 "Height offset" = "Distância do topo";
-"Hidden tools stay reachable from the command palette." = "As ferramentas ocultas continuam na paleta de comandos.";
 "Hide from screen sharing and recording" = "Ocultar ao compartilhar ou gravar a tela";
 "Hide the Boro" = "Ocultar a ilha";
 "Hide the boro" = "Ocultar a ilha";
@@ -610,7 +608,6 @@
 "Show the Boro" = "Mostrar a ilha";
 "Show the boro" = "Mostrar a ilha";
 "Show the boro on" = "Mostrar a ilha em";
-"Show the Tools tab" = "Mostrar a aba Ferramentas";
 "Show the Tour" = "Mostrar o tour";
 "Shows in a capsule beside the notch. Live capsules must be on in Settings." = "Aparece em uma cápsula ao lado do notch. As cápsulas precisam estar ativadas nos Ajustes.";
 "Shows in the closed boro while nothing else needs the space." = "Aparece na ilha fechada quando nada mais precisa do espaço.";
@@ -686,7 +683,6 @@
 "Tomorrow" = "Amanhã";
 "Tools" = "Ferramentas";
 "Tools holds notes, timers, a calculator, translation and more." = "Ferramentas reúne notas, timers, calculadora, tradução e mais.";
-"Tools in the bar" = "Ferramentas na barra";
 "Top left" = "Superior esquerdo";
 "Top right" = "Superior direito";
 "Touch Bar APIs not available on this Mac." = "As APIs da Touch Bar não estão disponíveis neste Mac.";
@@ -770,3 +766,24 @@
 "Your own Plausible server (optional)" = "Seu próprio servidor Plausible (opcional)";
 "⌃⌥V opens Clipboard" = "⌃⌥V abre a área de transferência";
 "⌘K also opens it while the boro has keyboard focus." = "⌘K também a abre quando a ilha tem o foco do teclado.";
+"App Launcher" = "Iniciador de apps";
+"Search apps, press Return to open the first" = "Busque apps, Return abre o primeiro";
+"More apps" = "Mais apps";
+"Click one to add it" = "Clique em um para adicionar";
+"Switch apps on and off in Settings › Extras" = "Ative e desative apps em Ajustes › Extras";
+"No app matches “%@”" = "Nenhum app corresponde a “%@”";
+"Add %@ to Apps" = "Adicionar %@ a Apps";
+"Adds it to Apps and opens it" = "Adiciona a Apps e abre";
+"Remove from Apps" = "Remover de Apps";
+"Remove System from Apps" = "Remover Sistema de Apps";
+"Remove Developer from Apps" = "Remover Desenvolvedor de Apps";
+"Keep Awake" = "Manter ativo";
+"Dark / Light" = "Escuro / Claro";
+"Edit Home" = "Editar Início";
+"Mac Apps" = "Apps do Mac";
+"Mac Tools" = "Ferramentas do Mac";
+"Claude Usage" = "Uso do Claude";
+"Show the tools in Apps" = "Mostrar as ferramentas em Apps";
+"Tools in Apps" = "Ferramentas em Apps";
+"A hidden tool waits under More apps, and stays reachable from the command palette." = "Uma ferramenta oculta fica em “Mais apps” e continua na paleta de comandos.";
+"Daily scoreboard (Today, in Apps)" = "Placar diário (Hoje, em Apps)";
