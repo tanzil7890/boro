@@ -14,15 +14,15 @@ Hover over it and it opens into a panel with your music, weather, calendar, a fo
 
 ## New in 1.1
 
-**A character in your notch.** Wisp is there from the start. Pick Bud, Bloom, Tot or Pip the pup instead, or switch the character off, in Settings › Character. It naps when you are away, moves to your music, slips away when a video goes full screen and waits beside Claude Code when it needs your OK. On a phone call it holds a phone to its ear, and in a meeting (Zoom, Google Meet, Teams, Cal.com and the like) it puts a headset on. You can also add your own character packs.
+**A character in your notch.** Wisp is there from the start. Pick Dot, Bloom, Tot, Pip the pup or Kit the kitten instead, or switch the character off, in Settings › Character. It naps when you are away, moves to your music, slips away when a video goes full screen and waits beside Claude Code when it needs your OK. On a phone call it holds a phone to its ear, and in a meeting (Zoom, Google Meet, Teams, Cal.com and the like) it puts a headset on. You can also add your own character packs.
 
-**Out on the desktop.** The character can leave the notch: it comes down on a thread, stands on the Dock and wanders. Each one gets along in its own way: Wisp floats, Bud bounces, Bloom tumbles, Tot walks, Pip trots. Its eyes follow the pointer. Pat it, pick it up, throw it (the screen's edges are walls, all four); double-click it to open the notch; right-click it for its menu. Drag it out of the notch to let it out, and drop it on the notch to put it back. It goes back in by itself for a full-screen video and for a meeting. The switch is "Out on the desktop" in Settings › Character.
+**Out on the desktop.** The character can leave the notch: it comes down on a thread, stands on the Dock and wanders. Each one gets along in its own way: Wisp floats, Dot toddles, Bloom turns cartwheels, Tot walks, Pip and Kit trot. Its eyes follow the pointer. Pat it, pick it up, throw it: it throws an arm up for a thread and swings on it where you threw it, as hard as you threw it, kicks off a side of the screen on a new thread, and lets itself down by its hand. Wisp, Dot, Bloom and Tot hold the thread with one long arm; Pip and Kit hang by the scruff, legs going as if they ran. If you would sooner have it fly and bounce off the edges like a ball, choose that under "When thrown" in Settings › Character. Catch it in the air to throw it again. The screen's edges are walls, all four. Double-click it to open the notch; right-click it for its menu. Drag it out of the notch to let it out, and drop it on the notch to put it back. It goes back in by itself for a full-screen video and for a meeting. The switch is "Out on the desktop" in Settings › Character.
 
-<img src="docs/images/1.1/characters.png" alt="Three of the characters: Wisp, Bud and Bloom" width="560">
+<img src="docs/images/1.1/characters.png" alt="The six characters: Wisp, Dot, Bloom, Tot, Pip and Kit" width="560">
 
 **Shadow Clones.** While Claude Code runs helper agents, a small clone appears for each one with its name and status. It waves when that helper needs your OK and vanishes in a puff when it finishes. The clones also show in the closed boro and on the Touch Bar.
 
-<img src="docs/images/1.1/shadow-clones.png" alt="Shadow Clones beside Wisp, Bud and Bloom: working, needs you and done" width="720">
+<img src="docs/images/1.1/shadow-clones.png" alt="Shadow Clones beside Wisp, Dot and Bloom: working, needs you and done" width="720">
 
 <img src="docs/images/1.1/shadow-clones-pill.png" alt="Shadow Clones as small faces in the closed boro, with the count" width="300">
 

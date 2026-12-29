@@ -41,7 +41,7 @@ jobs:
       - name: Check the bundle has only the public characters
         run: |
           ls build/Boro.app/Contents/Resources/Characters
-          test "$(ls build/Boro.app/Contents/Resources/Characters | tr '\n' ' ')" = "bloom bud pip tot wisp "
+          test "$(ls build/Boro.app/Contents/Resources/Characters | tr '\n' ' ')" = "bloom dot kit pip tot wisp "
 
       - name: Zip
         run: ditto -c -k --keepParent build/Boro.app Boro.zip

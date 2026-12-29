@@ -25,6 +25,14 @@ struct CharacterSettingsSections: View {
                 .onChange(of: settings.prefs.character.desktop) { _, _ in engine.tick() }
             Text("The character leaves the notch and lives on your desktop: it stands on the Dock, wanders, watches the pointer, and you can pat it, pick it up and throw it. Drag it out of the notch, and drop it on the notch to put it back. Right-click it for its menu. It goes back in by itself for a full-screen video and for a meeting.")
                 .font(.caption).foregroundStyle(.secondary)
+            if c.desktop {
+                Picker("When thrown", selection: $settings.prefs.character.thrown) {
+                    Text("Swings on its thread").tag(DeskThrow.thread)
+                    Text("Flies and bounces").tag(DeskThrow.bounce)
+                }
+                Text("On its thread it throws an arm up, swings where you threw it and lets itself down. Flying, it goes like a ball and bounces off the edges of the screen. Either way you can catch it in the air.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Toggle("Reduce motion (stills only)", isOn: $settings.prefs.character.reduceMotion)
             Text("Also follows macOS Reduce Motion, and shows stills in Low Power Mode: then the character stays in the notch. Videos and animations pause whenever the boro is hidden or the screen sleeps.")
                 .font(.caption).foregroundStyle(.secondary)

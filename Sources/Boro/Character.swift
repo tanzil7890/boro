@@ -8,7 +8,7 @@ import Observation
 // Claude Code, the Shelf, the calendar, a call or a meeting, being idle). The art comes from a "character pack": a
 // folder with a manifest.json and its images / videos, loaded at runtime from
 // ~/Library/Application Support/Boro/Characters/<pack>/. Boro ships five original packs in
-// its Resources (Wisp, Bud, Bloom, Tot and Pip); other packs are personal and never part of the app bundle.
+// its Resources (Wisp, Dot, Bloom, Tot, Pip and Kit); other packs are personal and never part of the app bundle.
 // The character can also leave the notch and live on the desktop: see DeskCharacter.swift.
 
 enum CharacterState: String, CaseIterable, Identifiable, Codable {
@@ -117,6 +117,8 @@ struct CharacterPrefs: Codable, Equatable {
     var clones = true
     /// The character leaves the notch and lives on the desktop (DeskCharacter.swift).
     var desktop = true
+    /// What it does there when it is thrown: swing on its thread, or fly and bounce.
+    var thrown = DeskThrow.thread
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -129,6 +131,7 @@ struct CharacterPrefs: Codable, Equatable {
         touchBar = v(.touchBar, d.touchBar)
         clones = v(.clones, d.clones)
         desktop = v(.desktop, d.desktop)
+        thrown = v(.thrown, d.thrown)
     }
 }
 
@@ -146,6 +149,9 @@ struct CharacterMedia {
     /// The video was made on black (no alpha): it is shown on black with soft edges, and only
     /// on a dark boro.
     var videoOnBlack = true
+    /// A pose for the desktop: it is drawn at the size of this still (the idle one), about the same middle. Its
+    /// own picture may be larger than that one, for a pose that needs the room.
+    var sizedLike: Source?
 }
 
 /// How a pack's shadow clones arrive and leave: a puff of smoke (the default), rising blue
@@ -173,19 +179,23 @@ final class CharacterPack: Identifiable {
     let desk: [String: CharacterMedia.Source]
     /// How it gets along on the desktop.
     let gait: DeskGait
+    /// Where its thread ends in a pose for the desktop, by `DeskPose` name: a point of that still, from 0 to 1 from
+    /// its top left (the hand that holds the thread). A pose without one hangs by the top of the idle art.
+    let grips: [String: CGPoint]
     /// The upper middle of the still, where a chest-up portrait has its face.
     static let defaultFace = CGRect(x: 0.18, y: 0.02, width: 0.64, height: 0.6)
     private var cache: [String: CGImage] = [:]
 
     init(id: String, name: String, summary: String, credit: String, folder: URL?,
          media: [String: CharacterMedia], compact: [String: CharacterMedia.Source], cloneEffect: CloneEffect = .smoke,
-         face: CGRect = CharacterPack.defaultFace, desk: [String: CharacterMedia.Source] = [:], gait: DeskGait = .walk) {
+         face: CGRect = CharacterPack.defaultFace, desk: [String: CharacterMedia.Source] = [:], gait: DeskGait = .walk,
+         grips: [String: CGPoint] = [:]) {
         self.id = id; self.name = name; self.summary = summary; self.credit = credit
         self.folder = folder; self.media = media; self.compact = compact; self.cloneEffect = cloneEffect
-        self.face = face; self.desk = desk; self.gait = gait
+        self.face = face; self.desk = desk; self.gait = gait; self.grips = grips
     }
 
-    /// Ships with Boro (Wisp, Bud, Bloom, Tot and Pip, in the app's Resources).
+    /// Ships with Boro (Wisp, Dot, Bloom, Tot, Pip and Kit, in the app's Resources).
     var isBuiltIn: Bool { id.hasPrefix("builtin:") }
 
     /// Art for a state, with sensible fallbacks (shelf -> finished, meeting -> idle, ...).
@@ -246,9 +256,12 @@ final class CharacterPack: Identifiable {
 /// measured from the top left. Left out, it is the upper middle of the still.
 ///
 /// "desktop" is optional: stills for when the character is out on the desktop, by `DeskPose` name (walkA,
-/// walkB, drag, perk, boop, sit, lookLeft, lookRight, fall, land, yawn, slump, hello, sleep, carry), drawn like
-/// the idle still (same size, same place). "gait" is how it gets along: "walk" (the default), "trot",
-/// "float", "bounce" or "tumble". A pack without "desktop" still goes out: it shows the art of its states.
+/// walkB, drag, perk, boop, sit, lookLeft, lookRight, fall, land, yawn, slump, hello, sleep, carry; and on its
+/// thread: reach, swing, swingB, lower), drawn at the size of the idle still, about the same middle (a picture may
+/// be larger than the idle one, for a pose that needs the room). "gait" is how it gets along: "walk" (the
+/// default), "trot", "float", "bounce" or "tumble". "grips" says where the thread ends in a pose, by pose name:
+/// [x, y] from 0 to 1 from the top left of that still (the hand that holds the thread); without it, the pose
+/// hangs by the top of the idle art. A pack without "desktop" still goes out: it shows the art of its states.
 ///
 /// Every path must stay inside the pack folder. Unknown keys are ignored.
 enum CharacterManifest {
@@ -300,6 +313,10 @@ enum CharacterManifest {
         var desk: [String: CharacterMedia.Source] = [:]
         let desktop = (obj["desktop"] as? [String: Any]) ?? [:]
         for pose in DeskPose.allCases { if let u = file(desktop[pose.rawValue], imageTypes) { desk[pose.rawValue] = .file(u) } }
+        var grips: [String: CGPoint] = [:]
+        for (k, v) in (desktop["grips"] as? [String: Any]) ?? [:] where DeskPose(rawValue: k) != nil {
+            if let g = (v as? [NSNumber])?.map({ CGFloat($0.doubleValue) }), g.count == 2, g.allSatisfy({ $0 >= 0 && $0 <= 1 }) { grips[k] = CGPoint(x: g[0], y: g[1]) }
+        }
         var face = CharacterPack.defaultFace
         if let f = (obj["face"] as? [NSNumber])?.map({ CGFloat($0.doubleValue) }), f.count == 4, f.allSatisfy({ $0 >= 0 && $0 <= 1 }),
            f[2] >= 0.05, f[3] >= 0.05, f[0] + f[2] <= 1.0001, f[1] + f[3] <= 1.0001 {
@@ -310,7 +327,7 @@ enum CharacterManifest {
                              credit: String((obj["credit"] as? String ?? "").prefix(200)),
                              folder: folder, media: media, compact: compact,
                              cloneEffect: ((obj["clones"] as? [String: Any])?["effect"] as? String).flatMap(CloneEffect.init(rawValue:)) ?? .smoke,
-                             face: face, desk: desk, gait: (desktop["gait"] as? String).flatMap(DeskGait.init(rawValue:)) ?? .walk)
+                             face: face, desk: desk, gait: (desktop["gait"] as? String).flatMap(DeskGait.init(rawValue:)) ?? .walk, grips: grips)
     }
 }
 
@@ -320,7 +337,7 @@ final class CharacterLibrary {
     private(set) var packs: [CharacterPack] = []
 
     /// Folders in Contents/Resources/Characters, in picker order. The first is the default.
-    nonisolated static let bundled = ["wisp", "bud", "bloom", "tot", "pip"]
+    nonisolated static let bundled = ["wisp", "dot", "bloom", "tot", "pip", "kit"]
     /// The character that is selected until another one is picked.
     nonisolated static let defaultID = "builtin:" + bundled[0]
 
@@ -590,6 +607,23 @@ final class CharacterEngine {
             if !Task.isCancelled { try? await Task.sleep(for: .seconds(CloneTracker.doneHold + 0.1)) }
             ev("SessionEnd", nil, ""); self.demoAsking = []; self.clonesDemo = false; self.tick()
         }
+    }
+
+    /// Made-up helpers that stay as they are (for pictures; the debug channel's `clones-fake`): each is a name and
+    /// "working", "asking" or "done". None ends them.
+    func fakeClones(_ list: [(type: String, status: String)]) {
+        demoTask?.cancel()
+        let s = "boro-fake", now = Date()
+        clones.handle(event: "SessionEnd", session: s, msg: [:], now: now)
+        demoAsking = []
+        clonesDemo = !list.isEmpty
+        for (i, c) in list.enumerated() {
+            let id = "f\(i + 1)"
+            clones.handle(event: "SubagentStart", session: s, msg: ["agent_type": c.type, "agent_id": id], now: now)
+            if c.status == "asking" { demoAsking.insert(s + "/" + id) }
+            if c.status == "done" { clones.handle(event: "SubagentStop", session: s, msg: ["agent_type": c.type, "agent_id": id], now: now) }
+        }
+        tick()
     }
 
     static let videoApps: Set<String> = ["com.apple.QuickTimePlayerX", "com.apple.TV", "org.videolan.vlc", "com.colliderli.iina",
@@ -956,18 +990,18 @@ enum CharacterSelfTest {
         try? FileManager.default.removeItem(at: tmp)
         // On from the first run; a saved "off" is respected.
         check("the character is on until it is switched off", CharacterPrefs().enabled)
-        let savedOff = try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":false,"packID":"builtin:bud"}"#.utf8))
-        check("a saved 'off' stays off", savedOff?.enabled == false && savedOff?.packID == "builtin:bud")
+        let savedOff = try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":false,"packID":"builtin:dot"}"#.utf8))
+        check("a saved 'off' stays off", savedOff?.enabled == false && savedOff?.packID == "builtin:dot")
         check("settings saved without the switch get it on", (try? JSONDecoder().decode(CharacterPrefs.self, from: Data("{}".utf8)))?.enabled == true)
         // A saved built-in that no longer ships becomes the default; everything else is left alone.
-        let ids = ["builtin:wisp", "builtin:bud", "builtin:bloom", "pack:mine"]
+        let ids = ["builtin:wisp", "builtin:dot", "builtin:bloom", "pack:mine"]
         check("default character is Wisp", CharacterLibrary.defaultID == "builtin:wisp")
         check("a built-in that is gone -> the default", CharacterLibrary.replacement(for: "builtin:gone", available: ids) == "builtin:wisp")
         check("a built-in that is still here is kept", CharacterLibrary.replacement(for: "builtin:bloom", available: ids) == nil)
         check("a personal pack is kept, even when its folder is missing", CharacterLibrary.replacement(for: "pack:other", available: ids) == nil)
         check("no default installed -> nothing is changed", CharacterLibrary.replacement(for: "builtin:gone", available: ["pack:mine"]) == nil)
         // The settings at launch: a new install, and saved settings that name a built-in that is gone.
-        let fresh = CharacterLibrary.startingPrefs(CharacterPrefs(), available: ["builtin:wisp", "builtin:bud", "builtin:bloom"])
+        let fresh = CharacterLibrary.startingPrefs(CharacterPrefs(), available: ["builtin:wisp", "builtin:dot", "builtin:bloom"])
         check("a new install starts as the default, on", fresh?.packID == "builtin:wisp" && fresh?.enabled == true)
         check("a new install with a personal pack starts as that pack", CharacterLibrary.startingPrefs(CharacterPrefs(), available: ids)?.packID == "pack:mine")
         var old = CharacterPrefs()
@@ -979,7 +1013,7 @@ enum CharacterSelfTest {
         let movedOff = CharacterLibrary.startingPrefs(old, available: ids)
         check("... and a character that was off stays off", movedOff?.packID == "builtin:wisp" && movedOff?.enabled == false)
         check("... with its other settings as they were", movedOff?.reduceMotion == true && movedOff?.touchBar == old.touchBar && movedOff?.clones == old.clones)
-        old.packID = "builtin:bud"
+        old.packID = "builtin:dot"
         check("saved settings that name a built-in that is still here are left alone", CharacterLibrary.startingPrefs(old, available: ids) == nil)
         // Out on the desktop (DeskCharacter.swift).
         check("desk: out when the setting is on and it can move", DeskRules.out(on: true, hasPack: true, stills: false, state: .idle)
@@ -1010,6 +1044,50 @@ enum CharacterSelfTest {
         let thrown = DeskRules.release([(at, CGPoint(x: 0, y: 0)), (at + 0.2, CGPoint(x: 0, y: 0)), (at + 0.25, CGPoint(x: 60, y: 30)), (at + 0.3, CGPoint(x: 120, y: 60))])
         check("desk: a flick is a throw, at the speed of its last moment", abs(thrown.dx - 1200) < 1 && abs(thrown.dy - 600) < 1 && hypot(thrown.dx, thrown.dy) > DeskRules.throwSpeed)
         check("desk: a throw is never faster than the limit", abs(DeskRules.release([(at, .zero), (at + 0.05, CGPoint(x: 9000, y: -9000))]).dx) <= 2600)
+        // Thrown, it goes on its thread (DeskWeb).
+        check("desk: a throw goes on its thread, unless it was put down or thrown down at the ground",
+              DeskRules.onThread(CGVector(dx: 1200, dy: 100)) && DeskRules.onThread(CGVector(dx: -60, dy: 1800)) && DeskRules.onThread(CGVector(dx: 900, dy: -700))
+              && !DeskRules.onThread(CGVector(dx: 100, dy: 60)) && !DeskRules.onThread(CGVector(dx: 200, dy: -1500)))
+        let webRoom = DeskWeb.Room(ground: 80, left: 50, right: 1678, top: 1117, body: 100)
+        /// A throw from a head at (x, y) with the speed (vx, vy), followed to the ground.
+        func thrownOnThread(_ x: CGFloat, _ y: CGFloat, _ vx: CGFloat, _ vy: CGFloat)
+            -> (landed: Bool, seconds: Double, threads: Int, far: CGFloat, inside: Bool, steep: CGFloat, end: CGPoint, lean: CGFloat) {
+            var w = DeskWeb(head: CGPoint(x: x, y: y), v: CGVector(dx: vx, dy: vy), room: webRoom)
+            let way: CGFloat = vx < 0 ? -1 : 1
+            var n = 0, landed = false, inside = true, far: CGFloat = 0, steep: CGFloat = 0
+            while !landed && n < 900 {
+                landed = w.step(1.0 / 60, room: webRoom) == .landed
+                n += 1
+                let f = w.feet(webRoom)
+                far = max(far, (w.p.x - x) * way)
+                if w.taut, !w.lowering, w.age > 0.25 { steep = max(steep, abs(w.angle)) }
+                if w.p.y > webRoom.top || f.y < webRoom.ground - 1 || min(w.p.x, f.x) < webRoom.left - 1 || max(w.p.x, f.x) > webRoom.right + 1 { inside = false }
+            }
+            return (landed, Double(n) / 60, w.threads, far, inside, steep, w.feet(webRoom), w.lean)
+        }
+        let soft = thrownOnThread(500, 600, 420, 0), mid = thrownOnThread(500, 600, 1200, 100), hard = thrownOnThread(500, 600, 2400, 300)
+        check("desk: thrown to a side, it swings that way on its thread and comes down on it", mid.landed && mid.far > 600 && mid.end.x > 700 && abs(mid.end.y - 80) < 1.5 && abs(mid.lean) < 0.15)
+        check("desk: ... further the harder it was thrown, and never steeper than it may", soft.far > 150 && soft.far < mid.far && mid.far < hard.far && hard.steep <= DeskWeb.steep + 0.05 && mid.steep > soft.steep)
+        check("desk: ... a soft throw is one swing; a wide one is followed by one back, on a new thread", soft.threads < mid.threads && mid.threads <= DeskWeb.most + 1 && mid.end.x < 500 + mid.far - 100)
+        let wall = thrownOnThread(1450, 600, 2000, 400)
+        check("desk: thrown at a side of the screen, it kicks off on a new thread the other way", wall.landed && wall.inside && wall.threads >= 2 && wall.end.x < 1300)
+        let mirror = thrownOnThread(864, 600, -1200, 100), right = thrownOnThread(864, 600, 1200, 100)
+        check("desk: ... the same to the left as to the right", abs((mirror.end.x - 864) + (right.end.x - 864)) < 1 && mirror.threads == right.threads)
+        var allIn = true, allDown = true, longest = 0.0
+        for x in stride(from: CGFloat(60), through: 1670, by: 230) {
+            for y in [CGFloat(180), 420, 760, 1100] {
+                for (vx, vy) in [(2600, 2600), (-2600, 900), (1500, 0), (-400, 40), (30, 2200), (-900, 1400), (700, -600), (-2600, -2000)] as [(CGFloat, CGFloat)] {
+                    let t = thrownOnThread(x, y, vx, vy)
+                    allIn = allIn && t.inside && t.threads <= DeskWeb.most + 1
+                    allDown = allDown && t.landed && abs(t.end.y - 80) < 1.5 && abs(t.lean) < 0.3
+                    longest = max(longest, t.seconds)
+                }
+            }
+        }
+        check("desk: a pose a pack has no art for shows the next best one", DeskPose.swingB.fallback == .swing && DeskPose.swing.fallback == .drag
+              && DeskPose.reach.fallback == .drag && DeskPose.lower.fallback == .drag && DeskPose.drag.fallback == nil && DeskPose.walkA.fallback == nil)
+        check("desk: wherever and however it is thrown, it never leaves the screen", allIn)
+        check("desk: ... and comes down to the ground, hanging nearly straight, before long", allDown && longest < 6.5)
         let sw = stride(from: 0.0, through: 1.0, by: 0.01).map { DeskRules.swing($0) }
         check("desk: down from the notch, the thread only lets out, from nothing to all of it", sw.first?.out == 0 && sw.last?.out == 1 && zip(sw, sw.dropFirst()).allSatisfy { $1.out >= $0.out })
         check("desk: ... it hangs straight as it leaves the notch and as it reaches the ground", abs(sw[0].angle) < 1e-9 && abs(sw[100].angle) < 1e-9)
@@ -1035,15 +1113,21 @@ enum CharacterSelfTest {
         away.desktop = false
         let kept = (try? JSONEncoder().encode(away)).flatMap { try? JSONDecoder().decode(CharacterPrefs.self, from: $0) }
         check("desk: the setting is saved, and on for settings from before it existed", kept?.desktop == false
-              && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"packID":"builtin:bud"}"#.utf8)))?.desktop == true)
+              && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"packID":"builtin:dot"}"#.utf8)))?.desktop == true)
+        away.thrown = .bounce
+        let flung = (try? JSONEncoder().encode(away)).flatMap { try? JSONDecoder().decode(CharacterPrefs.self, from: $0) }
+        check("desk: what a throw does is saved; it swings on its thread for settings from before that, or with a word it does not know", flung?.thrown == .bounce
+              && CharacterPrefs().thrown == .thread
+              && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"desktop":true}"#.utf8)))?.thrown == .thread
+              && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"thrown":"orbit"}"#.utf8)))?.thrown == .thread)
         // The built-in packs, as bundled in the app (a bare binary has no Resources beside it).
         let library = CharacterLibrary.shared
         if let res = Bundle.main.resourceURL?.appendingPathComponent("Characters", isDirectory: true), FileManager.default.fileExists(atPath: res.path) {
-            check("built-in characters: Wisp, Bud, Bloom, Tot, Pip", library.packs.filter(\.isBuiltIn).map(\.name) == ["Wisp", "Bud", "Bloom", "Tot", "Pip"])
-            check("how each gets along on the desktop", library.packs.filter(\.isBuiltIn).map(\.gait) == [.float, .bounce, .tumble, .walk, .trot])
+            check("built-in characters: Wisp, Dot, Bloom, Tot, Pip, Kit", library.packs.filter(\.isBuiltIn).map(\.name) == ["Wisp", "Dot", "Bloom", "Tot", "Pip", "Kit"])
+            check("how each gets along on the desktop", library.packs.filter(\.isBuiltIn).map(\.gait) == [.float, .walk, .tumble, .walk, .trot, .trot])
             check("the default character is installed", library.pack(CharacterLibrary.defaultID) != nil && library.fallback?.id == CharacterLibrary.defaultID)
-            check("built-in clone effects", library.pack("builtin:wisp")?.cloneEffect == .foxfire && library.pack("builtin:bud")?.cloneEffect == .flour
-                  && library.pack("builtin:bloom")?.cloneEffect == .foxfire)
+            check("built-in clone effects", library.pack("builtin:wisp")?.cloneEffect == .foxfire && library.pack("builtin:dot")?.cloneEffect == .foxfire
+                  && library.pack("builtin:bloom")?.cloneEffect == .foxfire && library.pack("builtin:tot")?.cloneEffect == .flour && library.pack("builtin:kit")?.cloneEffect == .smoke)
             for pk in library.packs where pk.isBuiltIn {
                 let own = ["idle", "idleAlt", "sleeping", "music", "movie", "thinking", "approval", "finished", "shelf", "call", "inMeeting"]
                 check("\(pk.name): its own art for every state, and it loads", own.allSatisfy { k in pk.media[k]?.still.flatMap { pk.image($0) } != nil })
@@ -1055,6 +1139,19 @@ enum CharacterSelfTest {
                 let idleSize = pk.media["idle"]?.still.flatMap { pk.image($0) }.map { [$0.width, $0.height] }
                 check("\(pk.name): its poses for the desktop load, as large as the idle still",
                       desk.allSatisfy { p in pk.desk[p.rawValue].flatMap { pk.image($0) }.map { [$0.width, $0.height] } == idleSize })
+                // On its thread: an arm out for it, swinging on it, letting itself down, each with the place its thread ends.
+                let onThread: [DeskPose] = [.reach, .swing, .lower]
+                check("\(pk.name): its poses on a thread load, each with where the thread ends on it",
+                      onThread.allSatisfy { p in pk.desk[p.rawValue].flatMap { pk.image($0) } != nil && pk.grips[p.rawValue] != nil
+                          && CharacterRigView.deskFrame(pk, pose: p.rawValue).map { $0.width >= 100 && $0.height >= 100 } == true })
+                if let idle = CharacterRigView.artRect(pk) {
+                    // The hand is on the figure, not far out of the box the figure stands in.
+                    let hands = onThread.compactMap { p -> CGPoint? in
+                        guard let g = pk.grips[p.rawValue], let f = CharacterRigView.deskFrame(pk, pose: p.rawValue) else { return nil }
+                        return CGPoint(x: f.minX + g.x * f.width, y: f.minY + g.y * f.height)
+                    }
+                    check("\(pk.name): ... a place near the figure", hands.count == 3 && hands.allSatisfy { idle.insetBy(dx: -34, dy: -34).contains($0) })
+                }
                 // On Home the idle pose fills the character's column, so a pose that sticks out of the
                 // idle outline is cut off by the boro's edge or lands on the cards (7 pt leeway).
                 if let idle = CharacterRigView.artRect(pk) {

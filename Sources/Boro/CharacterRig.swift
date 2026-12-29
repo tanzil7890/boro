@@ -166,6 +166,26 @@ final class CharacterRigView: NSView {
         return r
     }
 
+    /// Where a still is drawn in the 124 x 120 box (from its top left). `like`: the idle still, for a pose for the
+    /// desktop: that pose is drawn at the idle still's size, about the same middle, and its own picture may be
+    /// larger (then it reaches out of the box).
+    static func stillFrame(_ cg: CGImage, media: CharacterMedia, like: CGImage? = nil) -> CGRect {
+        let ref = like ?? cg
+        let a = CGFloat(ref.width) / CGFloat(max(ref.height, 1))
+        var h = media.stillHeight, w = h * a
+        if w > design.width { w = design.width; h = w / a }
+        let frame = CGRect(x: (design.width - w) / 2, y: design.height - media.stillBottom - h, width: w, height: h)
+        guard like != nil, cg.width != ref.width || cg.height != ref.height else { return frame }
+        let k = h / CGFloat(max(ref.height, 1)), size = CGSize(width: CGFloat(cg.width) * k, height: CGFloat(cg.height) * k)
+        return CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2, width: size.width, height: size.height)
+    }
+
+    /// Where a pose for the desktop is drawn in the box (nil when the pack has no art for it).
+    @MainActor static func deskFrame(_ pack: CharacterPack, pose: String) -> CGRect? {
+        guard let src = pack.desk[pose], let cg = pack.image(src), let idle = pack.media["idle"] else { return nil }
+        return stillFrame(cg, media: idle, like: idle.still.flatMap { pack.image($0) })
+    }
+
     /// Where a pose's visible pixels sit in the 124 x 120 box (nil when the state has no still).
     @MainActor static func artRect(_ pack: CharacterPack, state: CharacterState, alt: Bool = false) -> CGRect? {
         guard let media = pack.media(for: state, alt: alt), let s = media.still, let cg = pack.image(s) else { return nil }
@@ -218,7 +238,7 @@ final class CharacterRigView: NSView {
         var media = pack.media(for: f.state, alt: f.alt)
         // Out on the desktop: a pose of its own takes the still's place, drawn like the idle still (same size, same place).
         let desk = compact ? nil : f.desk.flatMap { pack.desk[$0] }
-        if let desk { var m = pack.media["idle"] ?? CharacterMedia(); m.still = desk; m.video = nil; media = m }
+        if let desk { var m = pack.media["idle"] ?? CharacterMedia(); m.sizedLike = m.still; m.still = desk; m.video = nil; media = m }
         let compactSrc = compact ? pack.compactSource(for: f.state, alt: f.alt) : nil
         let useVideo = desk == nil && !f.stills && darkBackdrop && !compact && media?.video != nil
         let key = "\(pack.id)|\(f.state.rawValue)|\(f.alt)|\(useVideo)|\(compactSrc != nil)|\(desk == nil ? "" : f.desk ?? "")"
@@ -274,10 +294,7 @@ final class CharacterRigView: NSView {
             videoBox.isHidden = true; backing.isHidden = true
             if let s = media.still, let cg = pack.image(s) {
                 img.contents = cg
-                let a = CGFloat(cg.width) / CGFloat(max(cg.height, 1))
-                var h = media.stillHeight, w = h * a
-                if w > Self.design.width { w = Self.design.width; h = w / a }
-                img.frame = CGRect(x: (Self.design.width - w) / 2, y: Self.design.height - media.stillBottom - h, width: w, height: h)
+                img.frame = Self.stillFrame(cg, media: media, like: media.sizedLike.flatMap { pack.image($0) })
                 img.isHidden = false
             } else {
                 img.contents = nil

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Renders the art of Boro's built-in characters (Wisp, Bud, Bloom, Tot and Pip).
+"""Renders the art of Boro's built-in characters (Wisp, Dot, Bloom, Tot, Pip and Kit).
 
-The poses are drawn with WebGL in headless Google Chrome, then saved as PNGs. For Bud and Bloom
-shader.js has the shapes and the light and packs.js the poses. The figures (Wisp, Tot and Pip) are
-drawn by figure-shader.js; their shapes and poses are in wisp.js, tot.js and pip.js. The handset and
-the headset of Bud and Bloom (on a call, in a meeting) are in props.js and are laid over their
-stills here. Each character has the stills of the notch's states, small ones for the Touch Bar, and
+The poses are drawn with WebGL in headless Google Chrome, then saved as PNGs. All of them are figures drawn by
+figure-shader.js; their shapes and poses are in wisp.js, dot.js, bloom.js, tot.js, pip.js and kit.js (with shared
+parts in figure-parts.js). Each character has the stills of the notch's states, small ones for the Touch Bar, and
 "desk-" stills for when it is out on the desktop. Needs Google Chrome and Pillow.
 
   python3 Scripts/character-art/make.py             write the stills into Resources/Characters/<id>/art
@@ -13,7 +11,8 @@ stills here. Each character has the stills of the notch's states, small ones for
   python3 Scripts/character-art/make.py --out DIR   write them into DIR instead, to look at them first
   python3 Scripts/character-art/make.py --check     change nothing; list stills that differ from Resources
 
-The manifests in Resources/Characters are written by hand and are not touched.
+The manifests in Resources/Characters are written by hand and are not touched, but for one thing: where a character's
+thread ends in its thread poses ("grips"), which grips.py measures in the stills and writes.
 """
 import base64, io, os, shutil, subprocess, sys, tempfile
 from PIL import Image, ImageChops
@@ -21,9 +20,9 @@ from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKS = os.path.normpath(os.path.join(HERE, "..", "..", "Resources", "Characters"))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-IDS = ("wisp", "bud", "bloom", "tot", "pip")
-# The pages that draw them: figures.html has Wisp, Tot and Pip, render.html has Bud and Bloom.
-PAGES = ("figures.html", "render.html")
+IDS = ("wisp", "dot", "bloom", "tot", "pip", "kit")
+# The page that draws them.
+PAGES = ("figures.html",)
 # The puff when a movie starts: where the balls sit around the body (x, y, size; in body widths).
 PUFF = [(-.30, -.10, .20), (.33, -.16, .17), (-.16, -.36, .13), (.20, .12, .15), (-.36, .20, .11), (.40, .24, .09), (.02, -.30, .10)]
 
@@ -52,9 +51,6 @@ def render():
         for line in drawn(page):
             name, b64 = line.split(" ", 1)
             out[name] = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGBA")
-    # Bud and Bloom on a call and in a meeting: their props are drawn apart (props.js) and laid over the still.
-    for name in [n for n in out if "/+" in n]:
-        out[name.replace("/+", "/")].alpha_composite(out.pop(name))
     # Movie: the idle pose fading out, with a few balls of the same material drifting off.
     for pack in IDS:
         idle, ball = out[pack + "/idle"], out.pop(pack + "/_ball")
@@ -114,7 +110,7 @@ def main():
     for name, how in wide:
         print(f"leaves the idle outline: {name} ({how})")
     if wide and not check:
-        sys.exit("Nothing written: keep every pose inside the idle pose's outline box (see packs.js).")
+        sys.exit("Nothing written: keep every pose of the notch's states inside the idle pose's outline box (see wisp.js).")
     differ = 0
     for name, image in sorted(stills.items()):
         pack, still = name.split("/")

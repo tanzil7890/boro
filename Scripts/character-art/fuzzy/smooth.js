@@ -1,5 +1,5 @@
 // Five smooth character options for Boro (round 5, second try): Wisp, Bit, Pea, Axo and Miso.
-// No fur: the same soft light as Bud and Bloom, on a small figure seen from the chest up, with
+// No fur: the same soft light as the built-in characters, on a small figure seen from the chest up, with
 // arms, a face low on a big head, things to wear and other colours.
 // One thing on each shows the state in a colour: blue working, orange needs you, green done, violet asleep.
 // Uses the helpers of chars.js (E, SE, SA, SC, ST4, P, zOn, yawOn, blush, gear).

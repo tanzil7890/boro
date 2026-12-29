@@ -36,12 +36,17 @@ function pip(o = {}) {
     C(neckA, neckB, .3, .26, .18), C(Hp, Cst, .35, .39, .22), E(vadd(Cst, [0, -.03, .06]), [.38, .4, .38], 0, .2)];
   // Front legs: from the shoulder to a paw.
   const fz = Cst[2] + .2, PAW = { up: [[-.17, Cst[1] + .1, Cst[2] + .5], [.17, Cst[1] + .1, Cst[2] + .5]], wave: [0, [.32, Cst[1] + .26, Cst[2] + .44]], chin: [0, [.12, Cst[1] + .36, Cst[2] + .56]],
-    phone: [0, [.4, Cst[1] + .6, Cst[2] + .5]], out: [[-.34, -.91, fz + .1], [.34, -.91, fz + .1]] }[o.arms] || [0, 0];
-  const STEP = { stepL: [[-.21, -.8, fz + .3], [.21, -.91, fz - .22]], stepR: [[-.21, -.91, fz - .22], [.21, -.8, fz + .3]], dangle: [[-.24, Cst[1] - .62, Cst[2] + .22], [.24, Cst[1] - .62, Cst[2] + .22]] }[o.legs] || [0, 0];
+    phone: [0, [.4, Cst[1] + .6, Cst[2] + .5]], out: [[-.34, -.91, fz + .1], [.34, -.91, fz + .1]],
+    // On its thread: one paw thrown out ahead for the next thread.
+    reach: [0, [.66, Hc[1] + .34, Hc[2] + .22]] }[o.arms] || [0, 0];
+  const STEP = { stepL: [[-.21, -.8, fz + .3], [.21, -.91, fz - .22]], stepR: [[-.21, -.91, fz - .22], [.21, -.8, fz + .3]], dangle: [[-.24, Cst[1] - .62, Cst[2] + .22], [.24, Cst[1] - .62, Cst[2] + .22]],
+    // Off the ground on its thread, its legs go as if it ran: stretched out (padA), then gathered under it (padB).
+    padA: [[-.23, Cst[1] - .42, Cst[2] + .64], [.23, Cst[1] - .5, Cst[2] + .52]], padB: [[-.23, Cst[1] - .6, Cst[2] + .02], [.23, Cst[1] - .56, Cst[2] + .14]] }[o.legs] || [0, 0];
   [-1, 1].forEach((s, i) => { const flat = st == 'bow' || st == 'lie', paw = flat ? [s * .23, -.92, Cst[2] + .62] : PAW[i] || STEP[i] || [s * .21, -.91, fz], up = paw[1] > -.7;
     body.push(C(vadd(Cst, [s * .21, -.12, .12]), vadd(paw, up ? [0, .02, -.1] : [0, .09, -.07]), .16, .1, .12), E(vadd(paw, up ? [0, -.05, .03] : [0, 0, 0]), up ? [.115, .13, .11] : [.125, .09, .17], 0, .08)); });
   // Hind legs: a thigh folded under it when it sits or lies, a straight leg when it stands.
-  const HSTEP = { stepL: [[-.26, -.91, Hp[2] - .2], [.26, -.8, Hp[2] + .3]], stepR: [[-.26, -.8, Hp[2] + .3], [.26, -.91, Hp[2] - .2]], dangle: [[-.27, Hp[1] - .6, Hp[2]], [.27, Hp[1] - .6, Hp[2]]] }[o.legs] || [0, 0];
+  const HSTEP = { stepL: [[-.26, -.91, Hp[2] - .2], [.26, -.8, Hp[2] + .3]], stepR: [[-.26, -.8, Hp[2] + .3], [.26, -.91, Hp[2] - .2]], dangle: [[-.27, Hp[1] - .6, Hp[2]], [.27, Hp[1] - .6, Hp[2]]],
+    padA: [[-.27, Hp[1] - .42, Hp[2] - .52], [.27, Hp[1] - .5, Hp[2] - .4]], padB: [[-.27, Hp[1] - .58, Hp[2] + .3], [.27, Hp[1] - .54, Hp[2] + .2]] }[o.legs] || [0, 0];
   [-1, 1].forEach((s, i) => {
     if (st == 'sit' || st == 'lie') { const paw = st == 'sit' ? [s * .37, -.92, Hp[2] + .52] : [s * .46, -.93, Hp[2] + .34];
       body.push(E(vadd(Hp, [s * .3, st == 'sit' ? -.06 : -.08, .12]), st == 'sit' ? [.18, .25, .3] : [.17, .2, .3], 0, .15), C(vadd(Hp, [s * .34, -.2, .32]), vadd(paw, [0, .07, -.08]), .12, .09, .1), E(paw, [.125, .09, .17], 0, .08));
@@ -78,7 +83,7 @@ function pip(o = {}) {
 }
 
 // w x h: the still in pixels (3x). Every pose of the notch's states uses the same camera and the same turn, and stays
-// inside the idle pose's outline box (the rule of packs.js): so its ears stay down there.
+// inside the idle pose's outline box (the rule in wisp.js): so its ears stay down there.
 const pipPose = (o, yaw = PIP.yaw) => ({ ...pip({ ...o, byaw: yaw }), zm: PIP.zm, cy: PIP.cy, T: { yaw } });
 const PIP = { w: 372, h: 360, zm: .75, cy: uvY(-.07), yaw: .42, poses: {
   idle: {}, idleAlt: { look: [.06, .02] },
@@ -96,7 +101,12 @@ const PIP = { w: 372, h: 360, zm: .75, cy: uvY(-.07), yaw: .42, poses: {
     drag: [{ eyes: 'wide', mouth: 'oh', legs: 'dangle' }, .3], perk: [{ eyes: 'wide' }], boop: [{ eyes: 'happy' }], sit: [{}],
     lookLeft: [{ hy: -.95 }], lookRight: [{ hy: .12 }], fall: [{ eyes: 'wide', mouth: 'oh', legs: 'dangle', ears: 'back' }, .3],
     land: [{ stance: 'bow', eyes: 'sleep', hp: .2 }, .7], yawn: [{ eyes: 'sleep', mouth: 'yawn' }], slump: [{ stance: 'lie', eyes: 'half' }, .7],
-    hello: [{ eyes: 'happy', arms: 'wave' }], sleep: [{ stance: 'lie', eyes: 'sleep' }, .7], carry: [{ legs: 'stepL', ears: 'back', eyes: 'happy', hold: true }, .95] } };
+    hello: [{ eyes: 'happy', arms: 'wave' }], sleep: [{ stance: 'lie', eyes: 'sleep' }, .7], carry: [{ legs: 'stepL', ears: 'back', eyes: 'happy', hold: true }, .95],
+    // On its thread (it hangs by the scruff of its neck): a paw up and ears pricked for a new thread; its legs going
+    // as if it ran, ears and tail flying (two steps); looking down as it lets itself down.
+    reach: [{ eyes: 'wide', mouth: 'oh', arms: 'reach', legs: 'dangle', ears: 'perk' }, .3],
+    swing: [{ eyes: 'happy', legs: 'padA', ears: 'back', tail: 'wag' }, .95], swingB: [{ eyes: 'happy', legs: 'padB', ears: 'back', tail: 'up' }, .95],
+    lower: [{ legs: 'dangle', hp: .22, tail: 'down' }, .3] } };
 for (const [s, o] of Object.entries(PIP.poses)) JOBS.push([`pip/${s}`, { ...pipPose(o), ox: (o.shift || 0) * 2 * PIP.zm / (PIP.h / 3) }, PIP.w, PIP.h]);
 for (const [s, [o, yaw]] of Object.entries(PIP.desk)) JOBS.push([`pip/desk-${s}`, pipPose(o, yaw), PIP.w, PIP.h]);
 // Touch Bar stills: the head, seen a little from the side as on the big stills.

@@ -191,16 +191,21 @@ enum DebugChannel {
             }
         case "char": // MARK: wip/character  char:<state> plays a state for 60 s, char:live ends it
             CharacterEngine.shared.preview(parts.count > 1 ? CharacterState(rawValue: parts[1]) : nil, seconds: 60)
-        case "char-rig-snap": // char-rig-snap:<state> one rig, stills, rendered offscreen at 2x
-            let st = CharacterState(rawValue: parts.count > 1 ? parts[1] : "idle") ?? .idle
+        case "char-rig-snap": // char-rig-snap:<state>[:<rrggbb>] one rig, stills, rendered offscreen at 2x (on that colour, for a picture)
+            let a = (parts.count > 1 ? parts[1] : "idle").split(separator: ":").map(String.init)
+            let st = CharacterState(rawValue: a.first ?? "idle") ?? .idle
             // Live shadow clones: the strip is drawn to the right of the rig (stills).
             guard let pack = CharacterEngine.shared.pack ?? CharacterLibrary.shared.fallback else { break }
             let helpers = CharacterEngine.shared.frame.helpers
-            if let img = CharacterRigView.snapshot(st, pack: pack, clones: helpers) {
+            var backdrop = NSColor(white: 0.3, alpha: 1)
+            if a.count > 1, a[1].count == 6, let v = Int(a[1], radix: 16) {
+                backdrop = NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+            }
+            if let img = CharacterRigView.snapshot(st, pack: pack, clones: helpers, backdrop: backdrop) {
                 try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
                 try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("char-rig-\(st.rawValue)\(helpers.isEmpty ? "" : "-x\(helpers.count)").png"))
             }
-        case "pet": // MARK: feat/desk-character  pet:<out|home|land|walk:<dx>|pat|perk|nap|still|fail|throw|pose:<name>|pack:<id>|pull|drop|tonotch|left|right>, then pet-snap:<name>
+        case "pet": // MARK: feat/desk-character  pet:<out|home|land|walk:<dx>|pat|perk|nap|still|fail|throw[:<vx>,<vy>[,<x>,<y>]]|thrown:<thread|bounce>|catch|pose:<name>|pack:<id>|pull|drop|tonotch|left|right>, then pet-snap:<name>
             let sub = (parts.count > 1 ? parts[1] : "out").split(separator: ":", maxSplits: 1).map(String.init)
             DeskCharacter.shared.debug(sub.first ?? "out", sub.count > 1 ? sub[1] : nil)
         case "pet-snap": // the desktop character's window as it is now, and a line that says where it is and what it does
@@ -209,7 +214,21 @@ enum DebugChannel {
             if let img = DeskCharacter.shared.debugImage() {
                 try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("pet-\(name).png"))
             }
+            // In the air its window covers the screen: that whole picture too (the thread and the figure in place).
+            if let img = DeskCharacter.shared.debugStageImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("pet-\(name)-stage.png"))
+            }
             try? DeskCharacter.shared.debugLine.write(to: snapshotDir.appendingPathComponent("pet-\(name).txt"), atomically: true, encoding: .utf8)
+        case "pet-burst": // pet-burst:<name>,<count>,<ms>  that many pet-snaps, one every <ms> milliseconds (pet-<name>-<i>...): a film strip of a motion
+            let a = (parts.count > 1 ? parts[1] : "").split(separator: ",").map(String.init)
+            guard a.count == 3, let count = Int(a[1]), let ms = Double(a[2]), count > 0, count <= 120, ms >= 10 else { break }
+            var i = 0
+            let t = Timer(timeInterval: ms / 1000, repeats: true) { timer in
+                MainActor.assumeIsolated { run("pet-snap:\(a[0])-\(i)") }
+                i += 1
+                if i >= count { timer.invalidate() }
+            }
+            RunLoop.main.add(t, forMode: .common)
         case "desk-sheet": // every built-in character in every desk pose, as the rig draws them (stills), in one picture
             try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
             let packs = CharacterLibrary.shared.packs.filter(\.isBuiltIn), poses: [String?] = [nil] + DeskPose.allCases.map(\.rawValue)
@@ -235,6 +254,12 @@ enum DebugChannel {
                 try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("film-\(pack.id.replacingOccurrences(of: ":", with: "-"))-\(sc).png"))
             }
         case "clones-demo": CharacterEngine.shared.playClonesDemo()   // the Settings "Play Shadow Clones" demo
+        case "clones-fake": // clones-fake:<name>=<working|asking|done>,...  made-up helpers that stay as they are (for pictures); with nothing after it, none
+            let list = (parts.count > 1 ? parts[1] : "").split(separator: ",").compactMap { p -> (type: String, status: String)? in
+                let kv = p.split(separator: "=", maxSplits: 1).map(String.init)
+                return kv.count == 2 ? (kv[0], kv[1]) : nil
+            }
+            CharacterEngine.shared.fakeClones(list)
         case "char-tb-film": // the Touch Bar strip with made-up clones, 6 s in real time (blocks while filming)
             guard let pack = CharacterEngine.shared.pack ?? CharacterLibrary.shared.fallback else { break }
             if let img = CharacterStripView.film(pack: pack) {

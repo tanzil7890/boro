@@ -1,18 +1,20 @@
-// Draws one pose of a figure with WebGL: Wisp (Boro's ghost), Tot and Pip. Bud and Bloom are one shape each with flat
-// eyes (shader.js). A figure is a body of softly joined parts (ellipsoids, and round limbs that taper), solid parts on
-// it (eyes, mouth, a spark, a collar, headphones) and colour dyed into the body. Parts can have a colour of their own
-// (ears, a tail). Optional: fur, soft shadows of the figure on itself, eyes with an iris, a wavy hem (Wisp's sheet).
-// The whole figure can be turned, stretched and shifted (T), which Pip uses to stand a little sideways.
-// The camera, the key light and the reflection are those of shader.js.
-// The shapes and poses are in wisp.js, tot.js and pip.js; make.py runs figures.html in headless Chrome and saves the PNGs.
-const NB = 24, NS = 30, NP = 10;
+// Draws one pose of a figure with WebGL: every built-in character of Boro (Wisp, Dot, Bloom, Tot, Pip and Kit).
+// A figure is a body of softly joined parts (ellipsoids, and round limbs that taper), solid parts on it (eyes, mouth,
+// a spark, a collar, headphones) and colour dyed into the body. Parts can have a colour of their own (ears, a tail),
+// and rings of darker fur around them (a tabby's stripes). Optional: fur (coarse, or fine), soft shadows of the figure
+// on itself, eyes with an iris (a dog's, or a cat's), a wavy hem (Wisp's sheet). The whole figure can be turned,
+// stretched and shifted (T), which Pip and Kit use to stand a little sideways.
+// The shapes and poses are in wisp.js, dot.js, bloom.js, tot.js, pip.js and kit.js; make.py runs figures.html in
+// headless Chrome and saves the PNGs.
+const NB = 38, NS = 52, NP = 16;
 const FS = `#version 300 es
 precision highp float; out vec4 O;
 uniform vec2 res; uniform float zm,cy,ox; uniform int nb,ns,np;
 uniform vec4 bc[${NB}],br[${NB}],brot[${NB}],bk[${NB}],bcol[${NB}];           /* body parts: centre + how softly it joins, radii, cos/sin of the turn */
 uniform vec4 sa[${NS}],sb[${NS}],sc[${NS}],srot[${NS}]; uniform vec2 srx[${NS}]; uniform vec3 scol[${NS}];  /* solid parts */
 uniform vec4 pa[${NP}],pb[${NP}],pc[${NP}];                           /* dyed patches */
-uniform vec3 A,ST,hem; uniform float gloss,edge,hold,fur,shadow; uniform vec2 zr; uniform int steps;
+uniform vec4 bring[${NB}];                                             /* rings of darker fur around a part: how many to a unit of its length, where they start, how dark */
+uniform vec3 A,ST,hem; uniform float gloss,edge,hold,fur,fine,shadow; uniform vec2 zr; uniform int steps;
 uniform vec4 gT; uniform vec3 gS; uniform vec2 gO,gY;   /* the whole figure: turn (cos, sin) about a pivot, stretch (x, y, smallest), shift */
 #define S(a,b,x) smoothstep(a,b,x)
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*h*k/6.;}
@@ -30,8 +32,11 @@ float part(int i,vec3 p){vec3 q=p-bc[i].xyz;q.xy=tr(q.xy,brot[i].xy);q.yz=tr(q.y
  if(bk[i].x<.5)return ell(q,br[i].xyz);q.x/=bk[i].z;q.z/=bk[i].w;return rcone(q,br[i].x,bk[i].y,br[i].y)*min(1.,min(bk[i].z,bk[i].w));}
 // The colour of the parts that have one of their own (ears, a tail), and how much of the surface here is theirs.
 vec4 own(vec3 q){vec3 c=vec3(0);float w=0.,wo=0.;for(int i=0;i<${NB};i++){if(i>=nb)break;float k=exp(-max(part(i,q),0.)*60.);w+=k;c+=k*bcol[i].rgb*bcol[i].a;wo+=k*bcol[i].a;}return vec4(c/max(wo,1e-4),wo/max(w,1e-4));}
+// Rings of darker fur (a tabby's stripes): around the long axis of each part that has them, wandering a little.
+float rings(vec3 q){float s=0.,w=0.;for(int i=0;i<${NB};i++){if(i>=nb)break;float k=exp(-max(part(i,q),0.)*34.);w+=k;if(bring[i].z>0.){vec3 l=q-bc[i].xyz;l.xy=tr(l.xy,brot[i].xy);l.yz=tr(l.yz,brot[i].zw);
+  float t=l.y*bring[i].x+bring[i].y+(fn(q*5.)-.5)*2.6+(fn(q*13.)-.5)*.9;s+=k*S(.30,.62,sin(t)*.5+.5)*bring[i].z;}}return s/max(w,1e-4);}
 float body(vec3 p){p=W(p);float d=1e5;for(int i=0;i<${NB};i++){if(i>=nb)break;float e=part(i,p);d=i==0?e:smin(d,e,bc[i].w);}
- if(fur>0.&&d<.05)d-=fur*(fn(p*58.)*.0045+fn(p*21.)*.007-.0057);
+ if(fur>0.&&d<.05)d-=fur*(fine>.5?fn(p*120.)*.0022+fn(p*46.)*.0032+fn(p*15.)*.0045-.0049:fn(p*58.)*.0045+fn(p*21.)*.007-.0057);   /* fine: flatter, finer hairs */
  if(hem.z>0.)d=-smin(-d,p.y-hem.x-hem.y*cos(hem.z*atan(p.x,p.z)),.07);return d*gS.z;}
 float arc0(vec2 p,float an,float ra){vec2 s=vec2(sin(an),cos(an));p.x=abs(p.x);return (s.y*p.x>s.x*p.y)?length(p-s*ra):abs(length(p)-ra);}
 // Distance to the nearest solid part and which one. Kinds: 0 ellipsoid, 1 arc (a stitch or a band, facing forward).
@@ -49,7 +54,8 @@ float ao(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<6;i++){float h=.085*float(
 const vec3 key=vec3(-.4082,.6940,.6124);
 // How much of the key light reaches a point (soft shadows of the figure on itself).
 float shd(vec3 p){if(shadow<.5)return 1.;float r=1.,t=.035;for(int i=0;i<26;i++){vec3 q=p+key*t;float h=min(body(q),solids(q).x);r=min(r,9.*h/t);t+=clamp(h,.025,.14);if(r<.03||t>2.4)break;}return mix(1.,clamp(r,0.,1.),.62);}
-// A solid part: sc.z is its gloss; sc.w 1 = an eye (two painted glints), 2 = a light (the spark).
+// A solid part: sc.z is its gloss; sc.w 1 = an eye (two painted glints), 2 = a light (the spark), 3 = an eye with an
+// iris: a dog's (brown), or with sc.x = 1 a cat's (green to gold; sc.y: how narrow its pupil stands, 1 = round).
 vec3 solidCol(vec3 p,vec3 rd,int i){
  vec2 e=vec2(.0012,0);float d0=solids(p).x;vec3 n=normalize(vec3(solids(p+e.xyy).x-d0,solids(p+e.yxy).x-d0,solids(p+e.yyx).x-d0));
  vec3 base=scol[i];float g=sc[i].z;int fl=int(sc[i].w);
@@ -57,7 +63,9 @@ vec3 solidCol(vec3 p,vec3 rd,int i){
  vec3 col=mix(base*.42,base,S(.08,.8,Lm));col=mix(col,base*1.15+.06,S(.62,1.05,Lm));
  float fz=.04+.6*pow(1.-max(dot(n,-rd),0.),5.);col+=env(reflect(rd,n))*fz*g*.55;
  if(fl==1||fl==3){vec3 l=W(p)-sa[i].xyz;l.xz=tr(l.xz,srot[i].zw);l.yz=tr(l.yz,srx[i]);l.xy=tr(l.xy,srot[i].xy);l/=sb[i].xyz;
-  if(fl==3){float r=length(l.xy);vec3 ir=mix(vec3(.20,.09,.03),vec3(.62,.34,.13),S(.9,-.5,l.y-l.x*.25));col=mix(vec3(.012,.012,.02),ir*(.55+.75*Lm),S(.50,.60,r));col=mix(col,vec3(.03,.02,.02),S(.84,1.,r));col+=env(reflect(rd,n))*fz*g*.55;}
+  if(fl==3){float r=length(l.xy);bool ct=sc[i].x>.5;float rp=ct?length(l.xy*vec2(sc[i].y,1.)):r;
+   vec3 ir=ct?mix(vec3(.13,.26,.05),vec3(.86,.84,.30),S(1.,.25,r))*(1.-.25*S(.2,.0,abs(fract(atan(l.y,l.x)*5.+r*3.)-.5))):mix(vec3(.20,.09,.03),vec3(.62,.34,.13),S(.9,-.5,l.y-l.x*.25));
+   col=mix(vec3(.012,.012,.02),ir*(.55+.75*Lm),ct?S(.58,.70,rp):S(.50,.60,r));col=mix(col,vec3(.03,.02,.02),S(.84,1.,r));col+=env(reflect(rd,n))*fz*g*.55;}
   float g1=1.-S(.82,1.12,length((l.xy-vec2(.26,.36))/vec2(.33,.27)));float g2=1.-S(.7,1.2,length((l.xy-vec2(-.30,-.40))/vec2(.15,.13)));
   col=mix(col,vec3(1.),g1);col=mix(col,vec3(.75,.8,1.),g2*.55);}
  if(fl==2){float c=max(dot(n,-rd),0.);col=base*(1.25+.9*c*c)+vec3(.5)*pow(c,6.);}
@@ -71,7 +79,7 @@ vec4 shade(vec2 uv){
  else{if(hold>.5)return vec4(0);   /* props only: the body hides what is behind it and is not drawn */
   vec2 h=vec2(.0015,0);vec3 n=normalize(vec3(body(p+h.xyy)-body(p-h.xyy),body(p+h.yxy)-body(p-h.yxy),body(p+h.yyx)-body(p-h.yyx)));
   // Soft light, a reflection, and a rim so it reads on a dark boro. ST is the shadow side's tint.
-  vec3 wq=W(p);vec3 base=dye(wq);vec4 ow=own(wq);base=mix(base,ow.rgb,S(.3,.62,ow.a+(fur>0.?(fn(wq*9.)-.5)*.25:0.)));if(fur>0.)base*=1.+(fn(vec3(wq.x*70.,wq.y*10.,wq.z*70.))-.5)*.2*fur+(fn(wq*3.)-.5)*.08*fur;vec3 dp=base*ST;float o=ao(p,n);
+  vec3 wq=W(p);vec3 base=dye(wq);vec4 ow=own(wq);base=mix(base,ow.rgb,S(.3,.62,ow.a+(fur>0.?(fn(wq*9.)-.5)*.25:0.)));base=mix(base,base*vec3(.40,.37,.35),rings(wq)*(1.-S(.25,.6,ow.a))*S(-.75,-.05,n.y));   /* the rings fade on the underside, and leave parts of another colour alone */if(fur>0.)base*=fine>.5?1.+(fn(vec3(wq.x*120.,wq.y*13.,wq.z*120.))-.5)*.26*fur+(fn(vec3(wq.x*46.,wq.y*7.,wq.z*46.))-.5)*.14*fur+(fn(wq*3.)-.5)*.1*fur:1.+(fn(vec3(wq.x*70.,wq.y*10.,wq.z*70.))-.5)*.2*fur+(fn(wq*3.)-.5)*.08*fur;vec3 dp=base*ST;float o=ao(p,n);
   float df=clamp(dot(n,key)*.5+.5,0.,1.);df*=df;float th=clamp(-body(p-n*.32)/.32,0.,1.);
   float Lm=clamp(df*.92*shd(p+n*.03)+.16*(n.y*.5+.5)+.06,0.,1.)*mix(.70,1.,o);
   col=mix(dp*.66,base,S(.08,.80,Lm));col=mix(col,base*1.16+.09*vec3(1.,.97,.92),S(.62,1.05,Lm));
@@ -108,8 +116,9 @@ const cs = a => [Math.cos(a || 0), Math.sin(a || 0)];
 const C = (a, b, r0, r1, k = .2, flat) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], h = Math.hypot(...d) || 1e-6;
   return { cone: 1, c: a, h: Math.max(h, Math.abs(r0 - r1) * 1.02 + 1e-4), r0, r1, k, flat, rot: Math.atan2(-d[0], d[1]), rx: Math.asin(Math.max(-1, Math.min(1, d[2] / h))) }; };
 /// One pose as a PNG data URL, w x h pixels, transparent around the character.
-/// o: { body, solids, patches, A, C, gloss, edge, hem, zm, cy, ox } (see wisp.js). hold: draw the solid parts only (the
-/// body still hides what is behind it): props.js lays those over the stills of Bud and Bloom.
+/// o: { body, solids, patches, A, C, gloss, edge, hem, zm, cy, ox } (see wisp.js); fur (0 to 1), fine (the fur is fine,
+/// not coarse), shadow. A body part may have col (a colour of its own) and ring ([how many, where they start, how
+/// dark]); an eye with an iris may have iris: 1 (a cat's) and slit (how narrow its pupil stands).
 function render(o, w, h) {
   if (o.body.length > NB || o.solids.length > NS || o.patches.length > NP) throw 'too many shapes: ' + [o.body.length, o.solids.length, o.patches.length];
   cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
@@ -122,9 +131,10 @@ function render(o, w, h) {
   gl.uniform4fv(U('brot'), pad(o.body.map(b => [...cs(b.rot), ...cs(b.rx)]), NB, 4));
   gl.uniform4fv(U('bk'), pad(o.body.map(b => b.cone ? [1, b.r1, ...(b.flat || [1, 1])] : [0, 0, 1, 1]), NB, 4));
   gl.uniform4fv(U('bcol'), pad(o.body.map(b => b.col ? [...lin(b.col), 1] : [0, 0, 0, 0]), NB, 4));
+  gl.uniform4fv(U('bring'), pad(o.body.map(b => b.ring ? [...b.ring, 0] : [0, 0, 0, 0]), NB, 4));
   gl.uniform4fv(U('sa'), pad(o.solids.map(s => [...s.c, s.t]), NS, 4));
   gl.uniform4fv(U('sb'), pad(o.solids.map(s => s.b), NS, 4));
-  gl.uniform4fv(U('sc'), pad(o.solids.map(s => [0, 0, s.g, s.f]), NS, 4));
+  gl.uniform4fv(U('sc'), pad(o.solids.map(s => [s.iris || 0, s.slit || 2.2, s.g, s.f]), NS, 4));
   gl.uniform4fv(U('srot'), pad(o.solids.map(s => [...cs(s.rz), ...cs(s.ry)]), NS, 4));
   gl.uniform2fv(U('srx'), pad(o.solids.map(s => cs(s.rx)), NS, 2));
   gl.uniform3fv(U('scol'), pad(o.solids.map(s => lin(s.col)), NS, 3));
@@ -134,7 +144,7 @@ function render(o, w, h) {
   const a = lin(o.A), c = lin(o.C);
   gl.uniform3f(U('A'), ...a); gl.uniform3f(U('ST'), ...a.map((v, i) => Math.min(c[i] / Math.max(v, 1e-3), 1.2)));
   gl.uniform1f(U('gloss'), o.gloss ?? 1); gl.uniform1f(U('edge'), o.edge || 0); gl.uniform3f(U('hem'), ...(o.hem || [0, 0, 0]));
-  gl.uniform1f(U('hold'), o.hold ? 1 : 0); gl.uniform1f(U('fur'), o.fur || 0); gl.uniform1f(U('shadow'), o.shadow ? 1 : 0);
+  gl.uniform1f(U('hold'), o.hold ? 1 : 0); gl.uniform1f(U('fur'), o.fur || 0); gl.uniform1f(U('fine'), o.fine ? 1 : 0); gl.uniform1f(U('shadow'), o.shadow ? 1 : 0);
   const T = o.T || {}, tg = T.g || 0, pv = T.pivot || [0, -1], sx = T.sx || 1, sy = T.sy || 1;
   gl.uniform4f(U('gT'), Math.cos(tg), Math.sin(tg), pv[0], pv[1]); gl.uniform3f(U('gS'), sx, sy, Math.min(sx, sy, 1)); gl.uniform2f(U('gO'), T.dx || 0, T.dy || 0); gl.uniform2f(U('gY'), Math.cos(T.yaw || 0), Math.sin(T.yaw || 0));
   // A figure that is turned, moved or furry is looked for over a longer stretch of each ray.

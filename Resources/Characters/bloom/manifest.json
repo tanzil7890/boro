@@ -1,55 +1,55 @@
 {
   "name": "Bloom",
-  "description": "Four soft bumps around one face. The bumps fill with colour while Claude works, and one swells up in orange when Claude needs you.",
+  "description": "Four soft bumps around one face, with two arms and two feet. The bumps fill with colour while Claude works, and one swells up in orange when Claude needs you. Out on the desktop it gets along in cartwheels.",
   "credit": "Original Boro character.",
   "states": {
     "idle": {
       "still": "art/idle.png",
-      "height": 112
+      "height": 120
     },
     "idleAlt": {
       "still": "art/idleAlt.png",
-      "height": 112
+      "height": 120
     },
     "sleeping": {
       "still": "art/sleeping.png",
-      "height": 112
+      "height": 120
     },
     "music": {
       "still": "art/music.png",
-      "height": 112
+      "height": 120
     },
     "thinking": {
       "still": "art/thinking.png",
-      "height": 112
+      "height": 120
     },
     "approval": {
       "still": "art/approval.png",
-      "height": 112
+      "height": 120
     },
     "finished": {
       "still": "art/finished.png",
-      "height": 112
+      "height": 120
     },
     "shelf": {
       "still": "art/shelf.png",
-      "height": 112
+      "height": 120
     },
     "meeting": {
       "still": "art/meeting.png",
-      "height": 112
+      "height": 120
     },
     "call": {
       "still": "art/call.png",
-      "height": 112
+      "height": 120
     },
     "inMeeting": {
       "still": "art/inMeeting.png",
-      "height": 112
+      "height": 120
     },
     "movie": {
       "still": "art/movie.png",
-      "height": 112
+      "height": 120
     }
   },
   "touchBar": {
@@ -71,15 +71,35 @@
   "desktop": {
     "gait": "tumble",
     "boop": "art/desk-boop.png",
+    "carry": "art/desk-carry.png",
     "drag": "art/desk-drag.png",
     "fall": "art/desk-fall.png",
     "hello": "art/desk-hello.png",
     "land": "art/desk-land.png",
     "lookLeft": "art/desk-lookLeft.png",
     "lookRight": "art/desk-lookRight.png",
+    "lower": "art/desk-lower.png",
     "perk": "art/desk-perk.png",
+    "reach": "art/desk-reach.png",
+    "sit": "art/desk-sit.png",
     "slump": "art/desk-slump.png",
+    "swing": "art/desk-swing.png",
     "walkA": "art/desk-walkA.png",
-    "walkB": "art/desk-walkB.png"
+    "walkB": "art/desk-walkB.png",
+    "yawn": "art/desk-yawn.png",
+    "grips": {
+      "reach": [
+        0.1694,
+        0.2083
+      ],
+      "swing": [
+        0.1371,
+        0.2479
+      ],
+      "lower": [
+        0.1633,
+        0.2104
+      ]
+    }
   }
 }

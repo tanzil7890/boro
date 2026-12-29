@@ -77,10 +77,27 @@
     "land": "art/desk-land.png",
     "lookLeft": "art/desk-lookLeft.png",
     "lookRight": "art/desk-lookRight.png",
+    "lower": "art/desk-lower.png",
     "perk": "art/desk-perk.png",
+    "reach": "art/desk-reach.png",
     "slump": "art/desk-slump.png",
+    "swing": "art/desk-swing.png",
     "walkA": "art/desk-walkA.png",
     "walkB": "art/desk-walkB.png",
-    "yawn": "art/desk-yawn.png"
+    "yawn": "art/desk-yawn.png",
+    "grips": {
+      "reach": [
+        0.3267,
+        0.2492
+      ],
+      "swing": [
+        0.3206,
+        0.2479
+      ],
+      "lower": [
+        0.3185,
+        0.25
+      ]
+    }
   }
 }

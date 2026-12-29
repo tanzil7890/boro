@@ -371,7 +371,9 @@ Measured on an M1 MacBook Pro (8 GB), release build:
 - **The character on the desktop** stands on the bottom of the screen's visible area (the top of the
   Dock). It does not climb onto windows, it is not shown in full-screen Spaces, and it stays in the
   notch in Low Power Mode and with Reduce Motion. Its eyes follow the pointer in three steps (left,
-  ahead, right), not smoothly.
+  ahead, right), not smoothly. Thrown, its thread is always fixed on the top edge of the screen, and
+  it stays on the screen it was thrown on. Thrown down at the ground it only falls and bounces, as it
+  does for every throw when "When thrown" is set to "Flies and bounces".
 - **The character's call and meeting looks** go by the app that has the microphone on; nothing
   is listened to and no permission is needed. FaceTime, your iPhone's calls and chat apps such as
   WhatsApp, Telegram and Signal count as a call. Zoom, Teams, Webex, Slack, Discord and every

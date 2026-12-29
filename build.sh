@@ -70,7 +70,7 @@ if [ -n "${BORO_BUNDLE_ID:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID.bar" "$BAR/Contents/Info.plist"
 fi
 cp "$ROOT/Resources/Boro.icns" "$APP/Contents/Resources/Boro.icns"
-# Built-in character packs (Wisp, Bud, Bloom, Tot, Pip). Personal packs never ship: they live in
+# Built-in character packs (Wisp, Dot, Bloom, Tot, Pip, Kit). Personal packs never ship: they live in
 # ~/Library/Application Support/Boro/Characters on the user's own Mac.
 cp -R "$ROOT/Resources/Characters" "$APP/Contents/Resources/Characters"
 # Translations of the app's own buttons and titles. English is the default until another language is picked.

@@ -1,0 +1,110 @@
+{
+  "name": "Kit",
+  "description": "A pale tabby kitten with big eyes, a white bib and white socks. It lifts its paws when Claude needs you and shuts its eyes, pleased, when the work is done. Out on the desktop it trots along and curls up to sleep.",
+  "credit": "Original Boro character.",
+  "states": {
+    "idle": {
+      "still": "art/idle.png",
+      "height": 120
+    },
+    "idleAlt": {
+      "still": "art/idleAlt.png",
+      "height": 120
+    },
+    "sleeping": {
+      "still": "art/sleeping.png",
+      "height": 120
+    },
+    "music": {
+      "still": "art/music.png",
+      "height": 120
+    },
+    "thinking": {
+      "still": "art/thinking.png",
+      "height": 120
+    },
+    "approval": {
+      "still": "art/approval.png",
+      "height": 120
+    },
+    "finished": {
+      "still": "art/finished.png",
+      "height": 120
+    },
+    "shelf": {
+      "still": "art/shelf.png",
+      "height": 120
+    },
+    "meeting": {
+      "still": "art/meeting.png",
+      "height": 120
+    },
+    "call": {
+      "still": "art/call.png",
+      "height": 120
+    },
+    "inMeeting": {
+      "still": "art/inMeeting.png",
+      "height": 120
+    },
+    "movie": {
+      "still": "art/movie.png",
+      "height": 120
+    }
+  },
+  "touchBar": {
+    "idle": "art/tb-idle.png",
+    "thinking": "art/tb-thinking.png",
+    "approval": "art/tb-approval.png",
+    "finished": "art/tb-finished.png",
+    "sleeping": "art/tb-sleeping.png"
+  },
+  "clones": {
+    "effect": "smoke"
+  },
+  "face": [
+    0,
+    0,
+    1,
+    1
+  ],
+  "desktop": {
+    "gait": "trot",
+    "boop": "art/desk-boop.png",
+    "drag": "art/desk-drag.png",
+    "fall": "art/desk-fall.png",
+    "hello": "art/desk-hello.png",
+    "land": "art/desk-land.png",
+    "lookLeft": "art/desk-lookLeft.png",
+    "lookRight": "art/desk-lookRight.png",
+    "lower": "art/desk-lower.png",
+    "perk": "art/desk-perk.png",
+    "reach": "art/desk-reach.png",
+    "sit": "art/desk-sit.png",
+    "sleep": "art/desk-sleep.png",
+    "slump": "art/desk-slump.png",
+    "swing": "art/desk-swing.png",
+    "swingB": "art/desk-swingB.png",
+    "walkA": "art/desk-walkA.png",
+    "walkB": "art/desk-walkB.png",
+    "yawn": "art/desk-yawn.png",
+    "grips": {
+      "reach": [
+        0.5,
+        0.3021
+      ],
+      "swing": [
+        0.5,
+        0.3104
+      ],
+      "swingB": [
+        0.5,
+        0.3104
+      ],
+      "lower": [
+        0.5,
+        0.3021
+      ]
+    }
+  }
+}

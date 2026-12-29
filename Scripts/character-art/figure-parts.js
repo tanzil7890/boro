@@ -1,6 +1,10 @@
-// What Tot and Pip are put together from, on top of the helpers of wisp.js (E, SE, SA, bow, handset, P):
-// a face that knows where its front is, eyes, a mouth, and the things worn for a state.
+// What Dot, Bloom, Tot, Pip and Kit are put together from, on top of the helpers of wisp.js (E, SE, SA, bow, handset,
+// P): a face that knows where its front is, eyes, a mouth, and the things worn for a state.
 const MOUTH = '#3A2030';
+// A body part in a colour of its own; a body part with rings of darker fur around it ([how many to a unit of its
+// length, where they start, how dark]).
+const tint = (part, col) => ({ ...part, col });
+const ring = (part, r) => ({ ...part, ring: r });
 // The part of the body the face sits on: where its front is at (x, y), and how far it faces sideways there.
 const face = (c, R, more = [], puff = 0) => ({ c, R,
   z(x, y) { return puff + Math.max(...[[c, R], ...more].map(([c, R]) => c[2] + R[2] * Math.sqrt(Math.max(.02, 1 - ((x - c[0]) / R[0]) ** 2 - ((y - c[1]) / R[1]) ** 2)))); },

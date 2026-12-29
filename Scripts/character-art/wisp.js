@@ -4,9 +4,10 @@
 // when done, violet asleep.
 // Drawn by figure-shader.js. Units: x right, y up, z towards the viewer; the head is 0.8 wide (half width).
 //
-// The rule of packs.js holds here too: every pose stays inside the idle pose's outline box
-// (make.py checks it, 5 pt leeway). The idle spark sits high, above the arm's reach, so that
-// box has room for the spark over the head when Claude needs you.
+// The rule for every character: each pose of the notch's states stays inside the idle pose's outline box
+// (make.py checks it, 5 pt leeway). On Home the idle pose is scaled to fill the character's column, so anything
+// that sticks out of that box is cut off by the edge of the boro or lands on the cards. Here the idle spark sits
+// high, above the arm's reach, so that box has room for the spark over the head when Claude needs you.
 const BLUE = '#6E86FF', ORANGE = '#FF8A1F', GREEN = '#3DDC84', VIOLET = '#A58BFF', YELLOW = '#FFD666', INK = '#0B0D1C', LILAC = '#8A7FDB';
 const PI = Math.PI;
 // Where a point at height y (on the centre line) lands on the picture, in the shader's units.
@@ -46,7 +47,10 @@ const SKIN = { A: '#F4F1FF', C: LILAC, gloss: .55, edge: .7 };
 const ARMS = { down: [[-.80, -.36, .12, 1.0], [.80, -.36, .12, -1.0]], chin: [[-.80, -.36, .12, 1.0], [.34, -.20, .62, -1.1]],
                up: [[-.82, -.02, .1, 2.2], [.82, -.02, .1, -2.2]], clap: [[-.2, -.34, .68, -.7], [.2, -.34, .68, .7]],
                phone: [[-.80, -.36, .12, 1.0], [.80, -.05, .34, -.25]], wave: [[-.82, -.02, .1, 2.2], [.80, -.36, .12, -1.0]],
-               out: [[-.86, -.1, .1, 1.6], [.86, -.1, .1, -1.6]] };
+               out: [[-.86, -.1, .1, 1.6], [.86, -.1, .1, -1.6]],
+               // On its thread (a fifth number is how long the arm is): one long arm up to the thread, the other out
+               // ahead of it (grip) or at its side (hold).
+               grip: [[-.71, .58, .1, -.2, .47], [.9, .02, .14, -1.75, .22]], hold: [[-.71, .58, .1, -.2, .47], [.80, -.36, .12, -1.0]] };
 
 // One pose. look (where the eyes point), mode (1 happy eyes, 2 sleeping eyes), big (eye size),
 // oh (a round mouth), arms (see ARMS), sink (the head and arms come down by this much; the hem
@@ -78,11 +82,15 @@ function wisp(o = {}) {
   if (o.phone) solids.push(...handset([.80, hy + .27, .5], [.52, hy - .33, .5]));
   if (o.headset) solids.push(...headset(hy, R[0] + .065, [.33, hy - .37, .7]));
   const body = [E([0, hy, 0], R), E([0, -.50, 0], [.77, .88, .68], 0, .3),
-                ...ARMS[o.arms || 'down'].map(([x, y, z, rot]) => E([x, y - sink, z], [.125, .2, .125], rot, .1))];
+                ...ARMS[o.arms || 'down'].map(([x, y, z, rot, len = .2]) => E([x, y - sink, z], [.125, len, .125], rot, .1))];
   const patches = [-1, 1].map(s => P([s * .47, hy - .24, zOn(s * .47, hy - .24)], [.15, .095, .32], '#FF8FB3', .8, .5));
   return { body, patches, solids, ...SKIN, hem: [-1.02, .085, 6] };
 }
-// w x h: the still in pixels (3x), taller than Bud's and Bloom's: the spark needs the room over the head.
+// Hanging by its left arm: the hand at the end of that arm (the arm of ARMS.grip).
+const HAND = [-.62, 1.04];
+// A pose that is drawn on a larger picture is this much larger each way, at the same size of the figure.
+const WIDE = 4 / 3;
+// w x h: the still in pixels (3x): the spark needs the room over the head.
 // Every pose uses the same camera.
 const PACK = { w: 372, h: 360, zm: .94, cy: .0814, tb: { zm: .6, cy: uvY(.26) }, poses: {
   idle: {}, idleAlt: { look: [.055, .045], spark: [.78, 1.23] },
@@ -106,12 +114,20 @@ const PACK = { w: 372, h: 360, zm: .94, cy: .0814, tb: { zm: .6, cy: uvY(.26) },
   desk: { walkA: { arms: 'out', look: [.05, 0] }, walkB: { look: [.05, .02] }, drag: { big: 1.14, oh: true }, perk: { big: 1.14, look: [0, .03] },
     boop: { mode: 1 }, lookLeft: { look: [-.07, .01] }, lookRight: { look: [.07, .01] }, fall: { big: 1.14, oh: true, arms: 'up' },
     land: { mode: 2, arms: 'out', sink: .1 }, yawn: { mode: 2, oh: true, arms: 'up' }, slump: { mode: 2, sink: .16, dot: false, spark: [.9, -.2], accent: LILAC },
-    hello: { mode: 1, arms: 'wave' } } };
+    hello: { mode: 1, arms: 'wave' },
+    // On its thread: it throws an arm out for the next thread, swings by one arm, and lets itself down by both.
+    // On its thread it holds it with one long arm, always the same one: thrown up for a new thread (reach), then
+    // the whole figure is turned about that hand (HAND) and hangs under it, the spark trailing behind.
+    // These are drawn on a larger picture (wide), at the same size: turned, it needs the room. Where the thread
+    // ends in each (the hand) is in the manifest ("grips").
+    reach: { big: 1.14, oh: true, arms: 'grip', look: [.07, .06], wide: 1 },
+    swing: { big: 1.08, arms: 'grip', look: [.07, .01], spark: [-1.2, .9], dot: [-.15, .16], T: { g: -.4, pivot: HAND }, wide: 1 },
+    lower: { arms: 'hold', look: [.02, -.07], spark: [-1.2, .9], dot: [-.15, .16], T: { g: -.24, pivot: HAND }, wide: 1 } } };
 // Everything to render: [file, pose, width, height].
 const JOBS = [];
 for (const [s, o] of Object.entries(PACK.poses))
   JOBS.push([`wisp/${s}`, { ...wisp(o), zm: PACK.zm, cy: PACK.cy, ox: (o.shift || 0) * 2 * PACK.zm / (PACK.h / 3) }, PACK.w, PACK.h]);
-for (const [s, o] of Object.entries(PACK.desk)) JOBS.push([`wisp/desk-${s}`, { ...wisp(o), zm: PACK.zm, cy: PACK.cy }, PACK.w, PACK.h]);
+for (const [s, o] of Object.entries(PACK.desk)) { const k = o.wide ? WIDE : 1; JOBS.push([`wisp/desk-${s}`, { ...wisp(o), zm: PACK.zm * k, cy: PACK.cy, T: o.T }, PACK.w * k, PACK.h * k]); }
 // Touch Bar stills: the face and shoulders. The whole still is the "face" of the manifest (the
 // round clone faces in the closed pill). The spark sits in the top right corner, which the round
 // faces cut off.
