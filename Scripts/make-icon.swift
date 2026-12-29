@@ -1,30 +1,51 @@
-// Renders the Boro app icon (black squircle with a floating pill) into an .iconset.
+// Draws Boro's app icon from its vector source into an .iconset, for iconutil.
+//
+//   swift Scripts/make-icon.swift Resources/icon/boro-icon.svg build/Boro.iconset
+//   iconutil -c icns build/Boro.iconset -o Resources/Boro.icns
+//
+// The source is drawn once, large, by WebKit (which draws its shadow and gradients as a browser
+// does), then scaled down to each size the icon needs.
 import AppKit
-let out = CommandLine.arguments[1]
+import WebKit
+
+let args = CommandLine.arguments
+guard args.count == 3 else { print("usage: swift Scripts/make-icon.swift <icon.svg> <out.iconset>"); exit(1) }
+let source = URL(fileURLWithPath: args[1]), out = args[2]
 try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
-for (px, name) in [(16,"16x16"),(32,"16x16@2x"),(32,"32x32"),(64,"32x32@2x"),(128,"128x128"),(256,"128x128@2x"),(256,"256x256"),(512,"256x256@2x"),(512,"512x512"),(1024,"512x512@2x")] {
-    let s = CGFloat(px)
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let inset = s * 0.1
-    let r = NSRect(x: inset, y: inset, width: s - 2*inset, height: s - 2*inset)
-    let bg = NSBezierPath(roundedRect: r, xRadius: r.width * 0.225, yRadius: r.width * 0.225)
-    NSGradient(colors: [NSColor(white: 0.20, alpha: 1), NSColor(white: 0.05, alpha: 1)])!.draw(in: bg, angle: -90)
-    NSColor(white: 1, alpha: 0.08).setStroke(); bg.lineWidth = max(1, s * 0.004); bg.stroke()
-    let pw = r.width * 0.56, ph = r.width * 0.16
-    let pill = NSRect(x: r.midX - pw/2, y: r.maxY - r.height * 0.26 - ph/2, width: pw, height: ph)
-    NSColor.black.setFill(); NSBezierPath(roundedRect: pill, xRadius: ph/2, yRadius: ph/2).fill()
-    NSColor(white: 1, alpha: 0.12).setStroke(); let pp = NSBezierPath(roundedRect: pill, xRadius: ph/2, yRadius: ph/2); pp.lineWidth = max(0.5, s*0.003); pp.stroke()
-    // tiny bars inside pill
-    let bw = ph * 0.13
-    for i in 0..<4 { let h = ph * [0.35, 0.6, 0.45, 0.25][i]; NSColor(calibratedRed: 0.55, green: 0.85, blue: 0.6, alpha: 1).setFill()
-        NSBezierPath(roundedRect: NSRect(x: pill.maxX - ph*0.5 - CGFloat(3-i)*bw*1.8, y: pill.midY - h/2, width: bw, height: h), xRadius: bw/2, yRadius: bw/2).fill() }
-    let art = NSRect(x: pill.minX + ph*0.25, y: pill.midY - ph*0.3, width: ph*0.6, height: ph*0.6)
-    NSGradient(colors: [NSColor.systemOrange, NSColor.systemPink])!.draw(in: NSBezierPath(roundedRect: art, xRadius: ph*0.14, yRadius: ph*0.14), angle: 45)
-    // frosted card hint
-    let card = NSRect(x: r.minX + r.width*0.14, y: r.minY + r.height*0.16, width: r.width*0.72, height: r.height*0.38)
-    NSColor(white: 1, alpha: 0.10).setFill(); NSBezierPath(roundedRect: card, xRadius: r.width*0.07, yRadius: r.width*0.07).fill()
-    NSGraphicsContext.restoreGraphicsState()
-    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/icon_\(name).png"))
+
+final class Drawer: NSObject, WKNavigationDelegate {
+    var web: WKWebView!
+    func start() {
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1024, height: 1024))
+        web.setValue(false, forKey: "drawsBackground")
+        web.navigationDelegate = self
+        let page = "<!doctype html><body style='margin:0;background:transparent'><img src='\(source.lastPathComponent)' width='1024' height='1024'>"
+        let html = source.deletingLastPathComponent().appendingPathComponent(".make-icon.html")
+        try! page.write(to: html, atomically: true, encoding: .utf8)
+        web.loadFileURL(html, allowingReadAccessTo: source.deletingLastPathComponent())
+    }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            w.takeSnapshot(with: nil) { image, _ in
+                try? FileManager.default.removeItem(at: source.deletingLastPathComponent().appendingPathComponent(".make-icon.html"))
+                guard let image, let big = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { print("The icon could not be drawn."); exit(1) }
+                for (px, name) in [(16, "16x16"), (32, "16x16@2x"), (32, "32x32"), (64, "32x32@2x"), (128, "128x128"), (256, "128x128@2x"),
+                                   (256, "256x256"), (512, "256x256@2x"), (512, "512x512"), (1024, "512x512@2x")] {
+                    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
+                                               hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                    let ctx = NSGraphicsContext(bitmapImageRep: rep)!
+                    ctx.cgContext.interpolationQuality = .high
+                    ctx.cgContext.draw(big, in: CGRect(x: 0, y: 0, width: px, height: px))
+                    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/icon_\(name).png"))
+                }
+                print("Wrote \(out)")
+                exit(0)
+            }
+        }
+    }
 }
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)
+let drawer = Drawer()
+drawer.start()
+app.run()

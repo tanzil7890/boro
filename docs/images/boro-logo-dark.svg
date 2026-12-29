@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="344" height="142" viewBox="-14 -98 344 142" role="img" aria-label="boro">
+  <g fill="none" stroke-linecap="round">
+    <path d="M0 -84V30" stroke="#F4F1FF" stroke-width="22"/>
+    <circle cx="30" cy="0" r="30" stroke="#F4F1FF" stroke-width="22"/>
+    <circle cx="126" cy="0" r="30" stroke="#F4F1FF" stroke-width="22"/><circle cx="131" cy="-6" r="11" fill="#F4F1FF" stroke="none"/>
+    <path d="M192 30V-30M192 -4C192 -26 208 -34 226 -31" stroke="#F4F1FF" stroke-width="22"/>
+    <circle cx="286" cy="0" r="30" stroke="#F4F1FF" stroke-width="22"/><circle cx="291" cy="-6" r="11" fill="#F4F1FF" stroke="none"/>
+  </g>
+</svg>

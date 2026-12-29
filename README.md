@@ -1,5 +1,10 @@
 # Boro for Mac
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/boro-logo-dark.svg">
+  <img src="docs/images/boro-logo-light.svg" alt="boro" width="200">
+</picture>
+
 Boro sits at the top of your Mac's screen as a small black pill, called the boro. You look up and everything is there.
 
 Hover over it and it opens into a panel with your music, weather, calendar, a focus timer, a clipboard history and a Shelf for files. Small peeks drop down for charging, timers and Claude Code. It is free and open source.
