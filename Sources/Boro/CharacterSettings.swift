@@ -32,6 +32,20 @@ struct CharacterSettingsSections: View {
                 }
                 Text("On its thread it throws an arm up, swings where you threw it and lets itself down. Flying, it goes like a ball and bounces off the edges of the screen. Either way you can catch it in the air.")
                     .font(.caption).foregroundStyle(.secondary)
+                Toggle("Keeps clear of where you type", isOn: Binding(
+                    get: { settings.prefs.character.clearOfTyping },
+                    set: { on in
+                        settings.prefs.character.clearOfTyping = on
+                        // Asking an app where its text cursor is needs Accessibility; this shows the system prompt once.
+                        if on && !Env.noPermissions && !AXIsProcessTrusted() {
+                            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+                            _ = AXIsProcessTrustedWithOptions(opts)
+                        }
+                    }))
+                Text(c.clearOfTyping && !AXIsProcessTrusted()
+                     ? "Without Accessibility it goes by the pointer only: it steps aside when the pointer rests beside it while you type. To let it see the text cursor: System Settings › Privacy & Security › Accessibility › Boro."
+                     : "When you type down by the Dock, it steps aside and keeps to its side until you stop. While keys are pressed, Boro asks the front app where its text cursor is, about once a second: never what you type. Browsers and apps built on them (Chrome, VS Code, Slack) are not asked, so that they stay as fast as they are: there it steps aside when the pointer rests beside it while you type.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Toggle("Reduce motion (stills only)", isOn: $settings.prefs.character.reduceMotion)
             Text("Also follows macOS Reduce Motion, and shows stills in Low Power Mode: then the character stays in the notch. Videos and animations pause whenever the boro is hidden or the screen sleeps.")

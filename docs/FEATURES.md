@@ -309,7 +309,7 @@ Each is asked once. Boro's code signature uses a fixed designated requirement
 | Calendars (full access) | First launch | Next event on the Calendar card. |
 | Automation → System Events | First click on the theme button | Switch macOS Light/Dark mode. |
 | Automation → Spotify / Music | Only if the system-wide media method stops working | Fallback media controls. |
-| Accessibility | Only if you turn on "Paste into the front app" | Simulating ⌘V. |
+| Accessibility | Only if you turn on "Paste into the front app", or for the character on the desktop to see your text cursor | Simulating ⌘V. Asking the front app where its text cursor is (never the text), so the character steps aside. |
 | Files in Desktop / Documents / Downloads | Possibly, if Shelf files live there and you open them later | Re-resolving Shelf bookmarks after a restart. Dropping a file is fine. |
 | Local Network, incoming connections | Only when you start Phone transfer | Your phone connects to this Mac over Wi-Fi. |
 | Login Items approval | If you turn on Launch at login | macOS may ask you to approve it in System Settings › General › Login Items. |
@@ -374,6 +374,15 @@ Measured on an M1 MacBook Pro (8 GB), release build:
   ahead, right), not smoothly. Thrown, its thread is always fixed on the top edge of the screen, and
   it stays on the screen it was thrown on. Thrown down at the ground it only falls and bounces, as it
   does for every throw when "When thrown" is set to "Flies and bounces".
+- **The character keeps clear of where you type** only as far as it can tell where that is, and it
+  notices within about a second. With Accessibility allowed, it asks the front app where its text
+  cursor is (never the text): Mac apps such as Notes, Messages, Mail, Terminal and Xcode say. Chrome
+  and its relatives, and apps built on them (VS Code, Slack, Discord), are never asked: one question
+  switches on their accessibility support, which costs them memory and speed. There, in an app that
+  does not say, and without Accessibility, it goes by the pointer: it steps aside when the pointer
+  rests beside it while you type. It costs nothing while you do not type: no timer and no key
+  listener; once a second Boro reads how long ago the last key was pressed, and only asks an app
+  after a fresh one. With a text field as wide as the screen and no cursor to go by, it stays.
 - **The character's call and meeting looks** go by the app that has the microphone on; nothing
   is listened to and no permission is needed. FaceTime, your iPhone's calls and chat apps such as
   WhatsApp, Telegram and Signal count as a call. Zoom, Teams, Webex, Slack, Discord and every
@@ -396,6 +405,7 @@ Sources/Boro/Task*.swift    hand-off tasks: model and store, engine, gate, views
 Sources/Boro/Bot*.swift     bots: the Bots window, the server and the bots' computers on this Mac, the notch's key and API, tasks to a bot, the row of bots and alerts in the notch, settings, self-test
 Sources/Boro/CallWatch.swift  which app has the microphone on: the character's call and meeting looks
 Sources/Boro/DeskCharacter.swift  the character out on the desktop: its window, how it gets along, the pointer, its menu
+Sources/Boro/DeskTyping.swift     where you type (the front app's text cursor), so the character on the desktop steps aside
 Scripts/character-art/        draws the built-in characters' stills (make.py; the figures' shapes and poses are beside it)
 Server/                       Boro's server for the bots (TypeScript). Its own git repository, ignored by this one
 Vendor/mediaremote-adapter/   BSD-3 now-playing adapter (unmodified)

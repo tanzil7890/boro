@@ -205,7 +205,7 @@ enum DebugChannel {
                 try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
                 try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: snapshotDir.appendingPathComponent("char-rig-\(st.rawValue)\(helpers.isEmpty ? "" : "-x\(helpers.count)").png"))
             }
-        case "pet": // MARK: feat/desk-character  pet:<out|home|land|walk:<dx>|pat|perk|nap|still|fail|throw[:<vx>,<vy>[,<x>,<y>]]|thrown:<thread|bounce>|catch|pose:<name>|pack:<id>|pull|drop|tonotch|left|right>, then pet-snap:<name>
+        case "pet": // MARK: feat/desk-character  pet:<out|home|land|walk:<dx>|pat|perk|nap|still|fail|throw[:<vx>,<vy>[,<x>,<y>]]|thrown:<thread|bounce>|catch|pose:<name>|pack:<id>|pull|drop|tonotch|left|right|type[:<x>,<y>[,<w>,<h>]]|typeat:<x>,<y>>, then pet-snap:<name>
             let sub = (parts.count > 1 ? parts[1] : "out").split(separator: ":", maxSplits: 1).map(String.init)
             DeskCharacter.shared.debug(sub.first ?? "out", sub.count > 1 ? sub[1] : nil)
         case "pet-snap": // the desktop character's window as it is now, and a line that says where it is and what it does

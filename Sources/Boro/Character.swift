@@ -119,6 +119,8 @@ struct CharacterPrefs: Codable, Equatable {
     var desktop = true
     /// What it does there when it is thrown: swing on its thread, or fly and bounce.
     var thrown = DeskThrow.thread
+    /// Out there it steps aside from where you type (DeskTyping.swift).
+    var clearOfTyping = true
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -132,6 +134,7 @@ struct CharacterPrefs: Codable, Equatable {
         clones = v(.clones, d.clones)
         desktop = v(.desktop, d.desktop)
         thrown = v(.thrown, d.thrown)
+        clearOfTyping = v(.clearOfTyping, d.clearOfTyping)
     }
 }
 
@@ -1120,6 +1123,39 @@ enum CharacterSelfTest {
               && CharacterPrefs().thrown == .thread
               && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"desktop":true}"#.utf8)))?.thrown == .thread
               && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"thrown":"orbit"}"#.utf8)))?.thrown == .thread)
+        // Keeping clear of where you type (DeskTyping.swift). The character is 80 wide here, on ground at 1, 100 tall.
+        let field: ClosedRange<CGFloat> = 60...1650
+        check("typing: a text cursor down where it stands is kept clear, with room for words on both sides",
+              DeskRules.typingZone(CGRect(x: 800, y: 70, width: 0, height: 16), exact: true, ground: 1, height: 100) == (800 - DeskRules.typingRoom)...(800 + DeskRules.typingRoom))
+        check("typing: ... one higher up the screen is nothing to it", DeskRules.typingZone(CGRect(x: 800, y: 400, width: 0, height: 16), exact: true, ground: 1, height: 100) == nil
+              && DeskRules.typingZone(CGRect(x: 800, y: 116, width: 0, height: 16), exact: true, ground: 1, height: 100) == nil)
+        check("typing: a text field without a known cursor is kept clear whole", DeskRules.typingZone(CGRect(x: 500, y: 20, width: 400, height: 30), exact: false, ground: 1, height: 100) == 484.0...916.0)
+        let zone: ClosedRange<CGFloat> = 640...960
+        check("typing: standing in it, it goes out on the side it is nearer to", DeskRules.stepAside(x: 700, half: 40, zone: zone, walls: field) == 600
+              && DeskRules.stepAside(x: 900, half: 40, zone: zone, walls: field) == 1000)
+        check("typing: ... its whole width clear of it, and it stays where it is clear already", DeskRules.stepAside(x: 610, half: 40, zone: zone, walls: field) == 600
+              && DeskRules.stepAside(x: 600, half: 40, zone: zone, walls: field) == nil && DeskRules.stepAside(x: 1200, half: 40, zone: zone, walls: field) == nil)
+        check("typing: at a side of the screen with no room, it goes out the other way", DeskRules.stepAside(x: 100, half: 40, zone: 20.0...340.0, walls: field) == 380
+              && DeskRules.stepAside(x: 1600, half: 40, zone: 1400.0...1700.0, walls: field) == 1360)
+        check("typing: with room on neither side it stays", DeskRules.stepAside(x: 800, half: 40, zone: 0.0...1710.0, walls: field) == nil)
+        check("typing: it walks only on its own side of it", DeskRules.ownSide(x: 300, half: 40, zone: zone, walls: field) == 60.0...600.0
+              && DeskRules.ownSide(x: 1300, half: 40, zone: zone, walls: field) == 1000.0...1650.0)
+        check("typing: ... anywhere to get out of it, and never outside the walls", DeskRules.ownSide(x: 800, half: 40, zone: zone, walls: field) == field
+              && DeskRules.ownSide(x: 60, half: 40, zone: 0.0...2000.0, walls: field) == field && DeskRules.ownSide(x: 70, half: 40, zone: 150.0...2000.0, walls: field) == 60.0...110.0)
+        var typed = CharacterPrefs()
+        typed.clearOfTyping = false
+        check("typing: the setting is saved, and on for settings from before it existed",
+              (try? JSONEncoder().encode(typed)).flatMap { try? JSONDecoder().decode(CharacterPrefs.self, from: $0) }?.clearOfTyping == false
+              && (try? JSONDecoder().decode(CharacterPrefs.self, from: Data(#"{"enabled":true,"desktop":true}"#.utf8)))?.clearOfTyping == true)
+        let apps = FileManager.default.temporaryDirectory.appendingPathComponent("boro-typing-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+        for path in ["Editor/Electron Framework.framework", "Browser/Some Browser Framework.framework/Helpers", "Native/Sparkle.framework", "Plain/Own Framework.framework/Resources"] {
+            try? FileManager.default.createDirectory(at: apps.appendingPathComponent(path), withIntermediateDirectories: true)
+        }
+        check("typing: apps built on a browser engine are known by the framework inside them, and are never asked",
+              DeskTyping.isWebBuilt(frameworks: apps.appendingPathComponent("Editor")) && DeskTyping.isWebBuilt(frameworks: apps.appendingPathComponent("Browser")))
+        check("typing: ... other apps are asked", !DeskTyping.isWebBuilt(frameworks: apps.appendingPathComponent("Native")) && !DeskTyping.isWebBuilt(frameworks: apps.appendingPathComponent("Plain"))
+              && !DeskTyping.isWebBuilt(frameworks: apps.appendingPathComponent("Missing")))
+        try? FileManager.default.removeItem(at: apps)
         // The built-in packs, as bundled in the app (a bare binary has no Resources beside it).
         let library = CharacterLibrary.shared
         if let res = Bundle.main.resourceURL?.appendingPathComponent("Characters", isDirectory: true), FileManager.default.fileExists(atPath: res.path) {
