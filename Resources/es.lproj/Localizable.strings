@@ -803,3 +803,6 @@
 "To the Trash?" = "¿A la papelera?";
 "Hand it to Boro as a task" = "Dárselo a Boro como tarea";
 "Search everything Boro can do (⌃⌥K)" = "Buscar todo lo que Boro puede hacer (⌃⌥K)";
+
+/* feat/desk-typing: the character keeps clear of where you type */
+"Keeps clear of where you type" = "Se aparta de donde escribes";

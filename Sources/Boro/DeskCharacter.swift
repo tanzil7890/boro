@@ -13,7 +13,8 @@ import SwiftUI
 // Battery: a pose and its small motions are Core Animation (render server). It is moved once per frame of its
 // screen (a display link) only while it travels (a walk, a fall, the thread); standing, sitting and sleeping
 // cost nothing per frame. One mouse-moved monitor runs while it is out: it decides when the window takes the
-// mouse, and where the eyes go.
+// mouse, and where the eyes go. Keeping clear of where you type (DeskTyping.swift) rides on the engine's
+// second: no timer and no key listener of its own.
 //
 // Smoothness: in the air (on a thread, falling) its window covers the screen and the figure and its thread are
 // moved inside it, so both are drawn together in each frame, at any fraction of a point, and no window is moved
@@ -413,6 +414,44 @@ enum DeskRules {
         return (1 - pow(1 - k, 2), from + (side * 0.5 - from) * (1 - cos(k * .pi)) / 2)
     }
 
+    // MARK: Keeping clear of where you type (DeskTyping.swift)
+
+    /// A key pressed less than this long ago is a new one since the character last looked (it looks once a second).
+    static let typingFresh: Double = 1.6
+    /// The place you type at is kept clear for this long after the last key: a pause to think is not the end of it.
+    static let typingLull: Double = 8
+    /// Room for your words on each side of the text cursor (points).
+    static let typingRoom: CGFloat = 160
+
+    /// The stretch of ground to keep clear for text typed at `spot`: the text cursor, or with `exact` false the
+    /// whole text field (screen points, y up). nil if that is not down where the character stands, from `ground`
+    /// up to its `height`.
+    static func typingZone(_ spot: CGRect, exact: Bool, ground: CGFloat, height: CGFloat) -> ClosedRange<CGFloat>? {
+        guard spot.maxY > ground - 6, spot.minY < ground + height + 14 else { return nil }
+        let room = exact ? typingRoom : 16
+        return (spot.minX - room)...(spot.maxX + room)
+    }
+
+    /// Where a character whose middle is at `x`, `half` wide to each side, goes to be clear of `zone`, between
+    /// the `walls`: out on the side it is nearer to, or on the other where that one has no room. nil: it is clear
+    /// where it is, or there is room on neither side.
+    static func stepAside(x: CGFloat, half: CGFloat, zone: ClosedRange<CGFloat>, walls: ClosedRange<CGFloat>) -> CGFloat? {
+        let left = zone.lowerBound - half, right = zone.upperBound + half
+        guard x > left, x < right else { return nil }
+        let canLeft = left >= walls.lowerBound, canRight = right <= walls.upperBound
+        if x <= (left + right) / 2 { return canLeft ? left : canRight ? right : nil }
+        return canRight ? right : canLeft ? left : nil
+    }
+
+    /// How far it may walk while `zone` is kept clear: its own side of it, so it neither stops there nor walks
+    /// through. Standing in it, all of `walls`: it has to get out first.
+    static func ownSide(x: CGFloat, half: CGFloat, zone: ClosedRange<CGFloat>, walls: ClosedRange<CGFloat>) -> ClosedRange<CGFloat> {
+        let left = zone.lowerBound - half, right = zone.upperBound + half
+        if x <= left { return walls.lowerBound...max(walls.lowerBound, min(left, walls.upperBound)) }
+        if x >= right { return min(walls.upperBound, max(right, walls.lowerBound))...walls.upperBound }
+        return walls
+    }
+
     /// Slower than this at release, it is put down (it drops straight); faster, it is thrown.
     static let throwSpeed: CGFloat = 320
 
@@ -643,6 +682,10 @@ final class DeskCharacter: NSObject {
     private var lastPerk = Date.distantPast
     private var hovering = false
     private var lastLook: CFTimeInterval = 0
+    /// When the pointer last moved.
+    private var lastPointerMove: CFTimeInterval = 0
+    /// The stretch of ground it keeps clear of while you type there (see `watchTyping`).
+    private var typing: ClosedRange<CGFloat>?
 
     private var monitors: [Any] = []
     private var observer: NSObjectProtocol?
@@ -678,6 +721,7 @@ final class DeskCharacter: NSObject {
         // Its eyes only follow the pointer while it stands around with nothing on.
         if poseIsLook, e.frame.state != .idle || napping || sitStill { pose = nil; poseIsLook = false }
         show()
+        watchTyping()
         guard act == .rest else { return }
         stayOnGround()
         behave()
@@ -756,6 +800,7 @@ final class DeskCharacter: NSObject {
         hovering = false
         pulling = false
         pressed = nil
+        typing = nil
         resetStage()
         lift(false)
         engine.setAway(false)
@@ -1026,14 +1071,14 @@ final class DeskCharacter: NSObject {
         case .approval:
             // It comes to the pointer and stops beside it.
             let px = NSEvent.mouseLocation.x - offscreen
-            let w = walls(at: feet)
+            let w = range()
             let target = min(max(px + (px < feet.x ? 74 : -74), w.lowerBound), w.upperBound)
             if abs(target - feet.x) > 130, !napping { walk(to: target, speed: max(230, gait.speed * 2.6)) }
         case .thinking:
             // It paces while the work goes on.
             guard !sitStill, !napping, now >= nextWander else { break }
             paceLeft.toggle()
-            let w = walls(at: feet)
+            let w = range()
             walk(to: min(max(feet.x + (paceLeft ? -90 : 90), w.lowerBound), w.upperBound), speed: gait.speed)
             nextWander = now.addingTimeInterval(Double.random(in: 4...7))
         case .idle:
@@ -1053,7 +1098,7 @@ final class DeskCharacter: NSObject {
         } else if roll < 4, engine.pack?.desk[DeskPose.sit.rawValue] != nil {
             setPose(.sit, seconds: Double.random(in: 5...9))
         } else {
-            let w = walls(at: feet)
+            let w = range()
             var x = CGFloat.random(in: w)
             if abs(x - feet.x) < 110 { x = feet.x + (x < feet.x ? -150 : 150) }
             walk(to: min(max(x, w.lowerBound), w.upperBound), speed: gait.speed)
@@ -1064,6 +1109,69 @@ final class DeskCharacter: NSObject {
     func workFailed() {
         guard act == .rest else { return }
         react(.slump, seconds: 2.6)
+    }
+
+    // MARK: Keeping clear of where you type
+
+    /// Once a second (`think`): while keys are being pressed it finds out where, and gets out of the way. All it
+    /// costs while nothing is typed is one number read (how long ago the last key was).
+    private func watchTyping() {
+        guard engine.prefs.clearOfTyping else { typing = nil; return }
+        // A test copy asks nothing: it is told where the typing is (`debug`).
+        if !Env.isolated {
+            let since = DeskTyping.secondsSinceKey()
+            if since >= DeskRules.typingLull {
+                typing = nil
+            } else if since < DeskRules.typingFresh, act == .rest || act == .walk, !goingHome {
+                // A pointer that rests (it is not on its way to the character) may stand for the place. Also one
+                // that rests on the character: it walked, or was put, under a pointer that was left there.
+                let resting = CACurrentMediaTime() - lastPointerMove > 0.5 ? pointer() : nil
+                DeskTyping.locate { [weak self] spot in self?.typed(at: spot, pointer: resting) }
+            }
+        }
+        getClear()
+    }
+
+    /// The answer. `spot`: where the front app's text cursor is (nil: it does not say, or is not asked). Then
+    /// the pointer stands in for it, if it rests down beside the character: you clicked there to type.
+    private func typed(at spot: DeskTyping.Spot?, pointer: CGPoint?) {
+        guard engine.prefs.clearOfTyping, act != .home else { typing = nil; return }
+        let g = ground(at: feet)
+        if let spot {
+            typing = DeskRules.typingZone(spot.rect, exact: spot.exact, ground: g, height: art.height)
+        } else if let p = pointer {
+            typing = DeskRules.typingZone(CGRect(x: p.x, y: p.y, width: 0, height: 2), exact: true, ground: g, height: art.height)
+        } else {
+            typing = nil
+        }
+        getClear()
+    }
+
+    /// Out of the place you type at, if it stands there or is on its way into it. Told to sit still, or asleep,
+    /// it goes all the same: it is in the way.
+    private func getClear() {
+        guard let zone = typing, act == .rest || act == .walk, !goingHome else { return }
+        let w = walls(at: feet), half = art.width / 2
+        if let edge = DeskRules.stepAside(x: feet.x, half: half, zone: zone, walls: w) {
+            // On its way out already, the short way.
+            if act == .walk, (walkTo - feet.x) * (edge - feet.x) > 0, DeskRules.stepAside(x: walkTo, half: half, zone: zone, walls: w) == nil { return }
+            // A little further than it must, so that your next words do not send it off again.
+            let far = edge + (edge < feet.x ? -1 : 1) * CGFloat.random(in: 30...110)
+            napping = false
+            walk(to: min(max(far, w.lowerBound), w.upperBound), speed: max(230, gait.speed * 2.6))
+        } else if act == .walk {
+            // On its way into it, or through it: no further than its edge.
+            let r = range()
+            if walkTo < r.lowerBound || walkTo > r.upperBound { walk(to: walkTo, speed: walkSpeed) }
+        }
+    }
+
+    /// How far left and right it may walk now: between the walls of its screen, on its own side of the place
+    /// you type at.
+    private func range() -> ClosedRange<CGFloat> {
+        let w = walls(at: feet)
+        guard let zone = typing else { return w }
+        return DeskRules.ownSide(x: feet.x, half: art.width / 2, zone: zone, walls: w)
     }
 
     // MARK: Moving
@@ -1099,6 +1207,9 @@ final class DeskCharacter: NSObject {
 
     func walk(to x: CGFloat, speed: CGFloat) {
         guard act == .rest || act == .walk else { return }
+        // Not into the place you type at, nor through it.
+        var x = x
+        if typing != nil { let r = range(); x = min(max(x, r.lowerBound), r.upperBound) }
         walkTo = x
         walkSpeed = speed
         if abs(x - feet.x) < 2 { arrive(); return }
@@ -1444,6 +1555,7 @@ final class DeskCharacter: NSObject {
 
     private func pointerMoved() {
         guard act != .home, panel != nil else { return }
+        lastPointerMove = CACurrentMediaTime()
         let loc = pointer()
         let inside = covers(loc)
         takeMouse(inside)
@@ -1747,7 +1859,7 @@ final class DeskCharacter: NSObject {
 
     // MARK: Debug (off-screen checks; see Debug.swift)
 
-    /// `out`, `home`, `land`, `walk:<x>`, `pat`, `perk`, `nap`, `still`, `fail`, `throw[:<vx>,<vy>[,<x>,<y>]]`, `thrown:<thread|bounce>`, `catch`, `pose:<name>`, `pack:<id>`, `pull`, `drop`, `tonotch`, `left`, `right`.
+    /// `out`, `home`, `land`, `walk:<x>`, `pat`, `perk`, `nap`, `still`, `fail`, `throw[:<vx>,<vy>[,<x>,<y>]]`, `thrown:<thread|bounce>`, `catch`, `pose:<name>`, `pack:<id>`, `pull`, `drop`, `tonotch`, `left`, `right`, `type[:<x>,<y>[,<w>,<h>]]`, `typeat:<x>,<y>`.
     func debug(_ cmd: String, _ arg: String?) {
         switch cmd {
         case "out": Self.setOnDesktop(true); think()
@@ -1775,6 +1887,16 @@ final class DeskCharacter: NSObject {
             }
         case "catch":   // as if pressed on in the air
             if act == .fly || act == .web { catchInAir(at: CGPoint(x: feet.x, y: feet.y + art.height / 2), time: ProcessInfo.processInfo.systemUptime) }
+        case "type":
+            // As if text were typed at this place on the screen: a text cursor, or with a size a text field whose
+            // cursor is not known. Alone: no more typing.
+            let n = (arg ?? "").split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+            if n.count == 4 { typed(at: DeskTyping.Spot(rect: CGRect(x: n[0], y: n[1], width: n[2], height: n[3]), exact: false), pointer: nil) }
+            else if n.count == 2 { typed(at: DeskTyping.Spot(rect: CGRect(x: n[0], y: n[1], width: 0, height: 16), exact: true), pointer: nil) }
+            else { typing = nil }
+        case "typeat":   // as if keys were pressed in an app that does not say where, with the pointer resting here
+            let n = (arg ?? "").split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+            if n.count == 2 { typed(at: nil, pointer: CGPoint(x: n[0], y: n[1])) }
         case "pose": if act == .rest { setPose(arg.flatMap(DeskPose.init(rawValue:)), seconds: 30) }
         case "pack":
             if let id = arg, CharacterLibrary.shared.pack(id) != nil {
@@ -1827,6 +1949,6 @@ final class DeskCharacter: NSObject {
 
     /// Where it is and what it does, for the debug channel.
     var debugLine: String {
-        "act=\(act) feet=\(Int(feet.x)),\(Int(feet.y)) ground=\(Int(ground(at: feet))) pose=\(pose?.rawValue ?? "-") left=\(facingLeft) pack=\(packID) away=\(engine.away) window=\(panel.map { "\(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "-")\(stageFrame == nil ? "" : " staged")\(web.map { " web=\($0.threads)\($0.lowering ? " down" : "") lean=\(String(format: "%.2f", $0.lean)) head=\(Int($0.p.x)),\(Int($0.p.y)) fixed=\(Int($0.anchor.x)),\(Int($0.anchor.y))" } ?? "")"
+        "act=\(act) feet=\(Int(feet.x)),\(Int(feet.y)) ground=\(Int(ground(at: feet))) pose=\(pose?.rawValue ?? "-") left=\(facingLeft) pack=\(packID) away=\(engine.away) window=\(panel.map { "\(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "-")\(stageFrame == nil ? "" : " staged")\(typing.map { " typing=\(Int($0.lowerBound))...\(Int($0.upperBound))" } ?? "")\(DeskTyping.allowed ? " asks" : "")\(act == .walk ? " to=\(Int(walkTo))" : "")\(web.map { " web=\($0.threads)\($0.lowering ? " down" : "") lean=\(String(format: "%.2f", $0.lean)) head=\(Int($0.p.x)),\(Int($0.p.y)) fixed=\(Int($0.anchor.x)),\(Int($0.anchor.y))" } ?? "")"
     }
 }

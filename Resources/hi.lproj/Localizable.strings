@@ -803,3 +803,6 @@
 "To the Trash?" = "ट्रैश में डालें?";
 "Hand it to Boro as a task" = "इसे Boro को काम के रूप में दें";
 "Search everything Boro can do (⌃⌥K)" = "Boro जो कुछ कर सकता है, वह सब खोजें (⌃⌥K)";
+
+/* feat/desk-typing: the character keeps clear of where you type */
+"Keeps clear of where you type" = "जहाँ आप टाइप करते हैं, वहाँ से हट जाता है";
