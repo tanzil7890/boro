@@ -407,7 +407,7 @@ Sources/Boro/CallWatch.swift  which app has the microphone on: the character's c
 Sources/Boro/DeskCharacter.swift  the character out on the desktop: its window, how it gets along, the pointer, its menu
 Sources/Boro/DeskTyping.swift     where you type (the front app's text cursor), so the character on the desktop steps aside
 Scripts/character-art/        draws the built-in characters' stills (make.py; the figures' shapes and poses are beside it)
-Server/                       Boro's server for the bots (TypeScript). Its own git repository, ignored by this one
+Server/                       Boro's server for the bots (TypeScript). A repository of its own (boro-server), here as a git submodule
 Vendor/mediaremote-adapter/   BSD-3 now-playing adapter (unmodified)
 Resources/                    Info.plist, app icon, characters, translations (*.lproj)
 Scripts/                      icon generator, debug command sender
