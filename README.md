@@ -85,15 +85,15 @@ xattr -dr com.apple.quarantine /Applications/Boro.app
 
 You need the Xcode Command Line Tools with Swift 6 (`xcode-select --install`). Full Xcode is not needed.
 
-Get the source, with the bots' server in it:
+Get the source. The bots' server comes with it, in the `Server` folder:
 
 ```sh
-git clone --recurse-submodules https://github.com/tanzil7890/boro.git
+git clone https://github.com/tanzil7890/boro.git
 ```
 
-The server is a repository of its own, [`boro-server`](https://github.com/tanzil7890/boro-server), and sits in the `Server` folder as a git submodule. If you cloned without `--recurse-submodules` the `Server` folder is empty: run `git submodule update --init` in the project folder. Boro itself builds and runs without it; only the bots need the server.
+The server ([`Server`](Server/README.md), TypeScript) is part of this repository. Boro itself builds and runs without it; only the bots need the server.
 
-Both repositories are public. To have every push checked for secret-shaped strings (a key, a password, a token), turn on the hook once in each clone: `git config core.hooksPath .githooks` in the project folder and again in `Server`. It needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and stops the push on a finding.
+The repository is public. To have every push checked for secret-shaped strings (a key, a password, a token), turn on the hook once in your clone: `git config core.hooksPath .githooks` in the project folder. It needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and stops the push on a finding.
 
 In the project folder:
 
@@ -161,7 +161,7 @@ The notch and the window are one app:
 
 Bots can have a computer of their own: a small Linux machine each, run on this Mac by Apple's `container` runtime (Apple chip, macOS 26 or newer, no Docker). Boro starts the runtime with the server and stops it, and every bot's computer, when Boro quits. Setting it up is still done by hand.
 
-Where the server runs: for now, from its source folder on this Mac, `Server` inside Boro's own folder (a repository of its own, `boro-server`, included here as a git submodule: see Build from source). Once your bots are connected Boro starts it when Boro starts, so routines run on time (Settings › Bots › **Start with Boro** turns that off); otherwise when you open the Bots window or hand a bot a task. Boro stops it when Boro quits; a server you started yourself is left alone. Settings › Bots has its folder, its address and its log. A server on another machine works too: enter its `https` address there. Plain `http` is accepted only for this Mac itself, so a password or a key never crosses a network unencrypted.
+Where the server runs: for now, from its source folder on this Mac, `Server` inside Boro's own folder (part of this repository: see Build from source). Once your bots are connected Boro starts it when Boro starts, so routines run on time (Settings › Bots › **Start with Boro** turns that off); otherwise when you open the Bots window or hand a bot a task. Boro stops it when Boro quits; a server you started yourself is left alone. Settings › Bots has its folder, its address and its log. A server on another machine works too: enter its `https` address there. Plain `http` is accepted only for this Mac itself, so a password or a key never crosses a network unencrypted.
 
 ## Claude Code hooks
 

@@ -1,5 +1,0 @@
-[submodule "Server"]
-	path = Server
-	url = ../boro-server.git
-	branch = main
-	ignore = dirty
