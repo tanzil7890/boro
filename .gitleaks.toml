@@ -1,0 +1,7 @@
+# gitleaks' default rules, plus the strings they flag here that are not credentials.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Names of settings entries (UserDefaults keys such as BoroFocusMatch.v1)"
+regexes = ['''Boro[A-Za-z]+\.v[0-9]+''']

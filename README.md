@@ -93,6 +93,8 @@ git clone --recurse-submodules https://github.com/tanzil7890/boro.git
 
 The server is a repository of its own, [`boro-server`](https://github.com/tanzil7890/boro-server), and sits in the `Server` folder as a git submodule. If you cloned without `--recurse-submodules` the `Server` folder is empty: run `git submodule update --init` in the project folder. Boro itself builds and runs without it; only the bots need the server.
 
+Both repositories are public. To have every push checked for secret-shaped strings (a key, a password, a token), turn on the hook once in each clone: `git config core.hooksPath .githooks` in the project folder and again in `Server`. It needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and stops the push on a finding.
+
 In the project folder:
 
 ```sh
