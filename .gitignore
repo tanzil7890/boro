@@ -8,3 +8,4 @@ dist/
 HANDOFF-*.md
 docs/PRELAUNCH-TEST-REPORT.md
 .private/
+# Boro's server is the Server folder of this repository; its own ignore rules are in Server/.gitignore
