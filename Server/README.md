@@ -164,7 +164,3 @@ Never commit `.env` or a real key, password or token: the repository is public. 
 plain fakes that no scanner mistakes for a credential, and a hook checks every push
 ([contributing](./CONTRIBUTING.md#secrets)). To report a vulnerability, see
 [SECURITY.md](./SECURITY.md).
-
-## Licence
-
-Apache License 2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
