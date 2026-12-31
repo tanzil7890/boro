@@ -74,27 +74,57 @@ flowchart TB
 
 ## Run it
 
-With Boro: open Boro and choose Bots. Boro starts the server and shows it.
+You need Node.js 24.24 or newer in the 24 line (or 26.15.1 or newer), pnpm 12, and PostgreSQL 16
+or newer: Docker running, PostgreSQL installed on this machine, or a database of your own.
 
-By hand, from a clone of `boro`:
+### Set it up once
+
+From a clone of `boro`:
 
 ```bash
 cd Server
-cp .env.example .env    # then set the secrets the file names
 pnpm install
-pnpm dev                # http://127.0.0.1:5173
+cp .env.example .env
 ```
 
-You need Node.js 24.24 or newer in the 24 line (or 26.15.1 or newer), pnpm 12, and PostgreSQL:
-`pnpm dev` uses the database in `DATABASE_URL`, or starts one in Docker when there is none.
+Then open `.env` and change two things. The example file does not start as it is.
+
+1. **Two secrets.** Give `BETTER_AUTH_SECRET` and `ENCRYPTION_KEY` a value each from
+   `openssl rand -hex 32`. Do it before the first start: the keys and passwords the server stores
+   (a model's key, a connected app) are encrypted with `ENCRYPTION_KEY`, and changing it later
+   makes them unreadable.
+2. **The database.** The example's `DATABASE_URL` and `DATABASE_MIGRATION_URL` belong to the
+   Compose files in `infra`. Nothing answers at that address here, so the start stops with "The
+   configured database does not accept a connection". Do one of these:
+   - Delete both lines. The server then runs a database of its own: a container when Docker is
+     running, otherwise the PostgreSQL installed on this machine.
+   - Put the address of your own database in `DATABASE_URL`.
+
+Without Docker, the server takes the first PostgreSQL on your `PATH`, or version 18 or 17 from
+Homebrew. An older one fails while the tables are made (`syntax error at or near "NULLS"`): put
+version 16 or newer first on your `PATH`.
+
 Every setting is described in [configuration](./docs/self-host-configuration.md).
+
+### Start it
+
+- **With Boro.** Open Boro and choose Bots. Boro starts the server, shows it, and stops it when
+  Boro quits. A copy of Boro run with `./dev.sh` finds this folder by itself. The installed Boro
+  has to be shown it once: Settings, Bots, **Choose Folder…**.
+- **By hand.** `pnpm dev`, then open the address it prints (`http://127.0.0.1:5173` when that
+  port is free).
+
+The first start makes the database's tables. The database starts empty: sign up on the page the
+server shows.
 
 Then:
 
 - **A model.** Bots need one: Settings, Models ([models](./docs/models.md)).
-- **Computers.** Off until `SANDBOX_PROVIDER` is set
-  ([computer providers](./docs/self-host-sandbox-providers.md)).
-- **Everything else** (web search, email, apps, voice, billing) stays off until you configure it.
+- **Computers.** They need a set-up of their own: a provider (the example file names `docker`)
+  and a computer image, which Boro does not publish yet and which is built from
+  `infra/sandboxes/computer` ([computer providers](./docs/self-host-sandbox-providers.md)).
+- **Web search and page reading.** On from the start, with no key.
+- **Everything else** (email, apps, voice, billing) stays off until you configure it.
   [Setup status](./docs/setup-status.md) lists what is on and what is off.
 
 ## What is in here

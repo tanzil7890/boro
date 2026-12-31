@@ -91,7 +91,7 @@ Get the source. The bots' server comes with it, in the `Server` folder:
 git clone https://github.com/tanzil7890/boro.git
 ```
 
-The server ([`Server`](Server/README.md), TypeScript) is part of this repository. Boro itself builds and runs without it; only the bots need the server.
+The server ([`Server`](Server/README.md), TypeScript) is part of this repository. Boro itself builds and runs without it; only the bots need the server. Before the bots' first use it is set up once (its packages, a settings file, a database): see [Run it](Server/README.md#run-it).
 
 The repository is public. To have every push checked for secret-shaped strings (a key, a password, a token), turn on the hook once in your clone: `git config core.hooksPath .githooks` in the project folder. It needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) and stops the push on a finding.
 
