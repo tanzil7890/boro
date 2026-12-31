@@ -91,7 +91,7 @@ Get the source, with the bots' server in it:
 git clone --recurse-submodules https://github.com/tanzil7890/boro.git
 ```
 
-The server is a repository of its own, `boro-server`, and sits in the `Server` folder as a git submodule. It is private for now, so that part of the clone works only for an account that has been given access. Without it the `Server` folder stays empty: Boro itself builds and runs, and only the bots need the server. If you cloned without `--recurse-submodules`, run `git submodule update --init` in the project folder.
+The server is a repository of its own, [`boro-server`](https://github.com/tanzil7890/boro-server), and sits in the `Server` folder as a git submodule. If you cloned without `--recurse-submodules` the `Server` folder is empty: run `git submodule update --init` in the project folder. Boro itself builds and runs without it; only the bots need the server.
 
 In the project folder:
 
